@@ -1,0 +1,111 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeKawa · IKAWA Home</title>
+<style>
+*{box-sizing:border-box}body{background:#dadad7;color:#171817;margin:0;font:15px Arial,sans-serif}main{max-width:1260px;margin:auto;padding:18px 12px 40px}header,nav,.tabs{display:flex;align-items:center;justify-content:space-between;gap:5px}header{padding:0 0 14px}b{font-size:22px;letter-spacing:-1px}small{font:11px monospace}nav{justify-content:center;margin-bottom:12px}button{border:0;font:inherit;cursor:pointer;min-height:44px;background:none;color:inherit;padding:0 12px;border-radius:24px}button[aria-pressed=true]{background:#191918;color:white}section{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}svg{width:100%;display:block;border-radius:22px;box-shadow:0 9px 21px #2222;user-select:none;-webkit-user-select:none}h2{font-size:16px;letter-spacing:-.4px;margin:5px 0 10px}p{text-align:center;font-size:13px;line-height:1.5}.tabs{display:none}[data-op]{cursor:pointer;touch-action:manipulation}[data-op]:focus-visible{outline:2px dashed #1b83f1}[data-op=drag]{touch-action:none}@media(max-width:850px){main{max-width:427px;padding-top:10px}section{display:block}article:not(.chosen){display:none}.tabs{display:flex}h2{display:none}button{padding:0 9px;font-size:14px}nav{margin-bottom:4px}header{padding:0}svg{margin-top:8px}} 
+</style>
+<main><header><b>FreeKawa</b><small>IKAWA HOME · DEMO</small></header>
+<div class="tabs"><button onclick="choose(0)">01 Studio</button><button onclick="choose(1)">02 Optik</button><button onclick="choose(2)">03 Punkt</button></div>
+<nav><button onclick="view(0)">Hem</button><button onclick="view(1)">Redigera</button><button onclick="view(2)">Live</button><button onclick="reset()" aria-label="Återställ">↺</button></nav>
+<section></section><p>Simulerade värden · Ingen Bluetooth eller styrning av rosten.<br>Välj Redigera och dra i kurvans punkter eller använd − och +.</p></main>
+<script>
+const titles=['01   Studio / Teenage Engineering','02   Optik / Leica','03   Punkt / Nothing'];
+let skin=0,page=2,connected=true,seconds=255,channel=0,selected=3,drag=null;
+const original=[[50,128,161,190,201,210],[85,72,65]],copy=x=>x.map(a=>a.slice());
+let loaded=copy(original),draft=copy(loaded);
+const times=[[0,65,150,255,365,480],[0,255,480]];
+const seq=(n,f)=>Array.from({length:n},(_,k)=>f(k)).join('');
+const txt=(x,y,s,n,c,w=400,a='start',font='Arial')=>'<text x="'+x+'" y="'+y+'" font-family="'+font+',sans-serif" font-size="'+n+'" fill="'+c+'" font-weight="'+w+'" text-anchor="'+a+'">'+s+'</text>';
+const rect=(x,y,w,h,c,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const circ=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+const path=(d,c,w=1,dash='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linejoin="round" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>';
+const btn=(x,y,w,h,op,label)=>'<rect role="button" tabindex="0" aria-label="'+label+'" data-op="'+op+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+const clock=t=>[Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':');
+function val(t,c=0){let k=times[c].findIndex(x=>x>=t);if(k<=0)return loaded[c][0];let u=times[c];return Math.round(loaded[c][k-1]+(loaded[c][k]-loaded[c][k-1])*(t-u[k-1])/(u[k]-u[k-1]))}
+const glyph=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717','02020'];
+function dots(str,x,y,p,col,dim){return [...str].map((d,i)=>seq(15,j=>circ(x+i*4*p+j%3*p,y+Math.floor(j/3)*p,p*.42,(+glyph[d===':'?10:+d][Math.floor(j/3)]&(4>>j%3))?col:dim))).join('')}
+function screen(i){
+ const A=i===0,B=i===1,C=i===2;
+ const bg=A?'#deded9':B?'#101112':'#f4f3ef',ink=B?'#faf9f4':'#171818',mut=B?'#abaead':'#545653',red=A?'#ff541b':B?'#ff3735':'#ce1925',edge=A?'#b2b3ad':B?'#37393a':'#d2d1cd',mono='Courier New',serif='Georgia';
+ const label=(x,y,s,n=11,c=mut,a='start')=>txt(x,y,s,n,c,700,a,mono);
+ const panel=(x,y,w,h,r=6)=>rect(x,y,w,h,edge,r)+rect(x+1,y+1,w-2,h-3,A?'#f3f3ee':B?'#191b1d':'#fff',r);
+ const key=(x,y,w,s,op,primary=false)=> (A?rect(x,y+3,w,46,'#969891',7):'')+rect(x,y,w,46,primary?(A?red:B?'#f3f2ed':'#191919'):B?'#262829':'#f9f9f5',A?7:B?3:24)+txt(x+w/2,y+29,s,14,primary?(C?'#fff':'#181818'):ink,700,'middle')+btn(x,y,w,46,op,s);
+ let out=rect(0,0,360,652,bg,20);
+ if(A)out+=seq(4,j=>circ(j%2?344:16,j<2?16:636,4,'#aaa')+path('M'+(j%2?342:14)+' '+(j<2?18:638)+'l4 -4','#555'));
+ out+=A?txt(30,39,'FK–01',21,ink,800)+seq(9,j=>rect(111+j*5,25,2,14,ink)):B?circ(31,32,10,red)+txt(51,39,'FreeKawa',23,ink,400,'start',serif):dots('01',24,23,4,ink,edge)+label(65,37,'FREEKAWA',14,ink);
+ out+=label(330,36,'IKAWA HOME',12,ink,'end')+path('M20 57H340',edge);
+ let now=val(seconds)-3,air=val(seconds,1),t=clock(seconds);
+ function chart(y,h,dark=false){
+ let z='',x=t=>29+302*t/480,yy=(v,c)=>y+h-(c?(v-45)/60:(v-35)/195)*h;
+ const grid=dark?'#454844':edge,fg=dark?'#f7f5e9':ink,pts=page===1?draft:loaded;
+ z+=seq(5,k=>path('M29 '+(y+h*k/4)+'h302',grid,1,C?'1 4':''))+seq(9,k=>path('M'+x(60*k)+' '+y+'v'+h,grid,1,C?'1 4':''));
+ for(let c of [1,0]){
+ let d=pts[c].map((v,k)=>(k?'L':'M')+x(times[c][k])+' '+yy(v,c)).join('');
+ z+=path(d,page===1&&channel===c?red:fg,c?1.6:2,c?'5 5':'');
+ }
+ if(page===2){
+ let d=seq(61,k=>{let s=seconds*k/60;return (k?'L':'M')+x(s)+' '+yy(val(s)-3-6*Math.sin(k*.21)*(1-k/60),0)});
+ z+=path(d,red,3)+path('M'+x(seconds)+' '+y+'v'+h,red,1.2)+circ(x(seconds),yy(now,0),5,red)
+ }
+ z+=seq(5,k=>label(x(k*120),y+h+18,clock(k*120),10,fg,k===0?'start':k===4?'end':'middle'));
+ if(page===1)z+=pts[channel].map((v,k)=>{let xx=x(times[channel][k]),q=yy(v,channel);return circ(xx,q,k===selected?10:7,red)+circ(xx,q,3,bg)+btn(xx-20,q-22,40,44,'drag','Punkt '+(k+1)).replace('role=', 'data-k="'+k+'" role=')}).join('');
+ return z
+ }
+ function dial(x,y,r,p,colour){
+ const polar=(d,l)=>[x+Math.cos(d)*l,y+Math.sin(d)*l].join(' ');
+ return seq(61,k=>{let d=2.32+4.78*k/60;return path('M'+polar(d,r)+'L'+polar(d,r-(k%5?6:14)),k/60<=p?colour:edge,k%5?1:2.4)})+circ(...polar(2.32+4.78*p,r-21).split(' '),4,red)
+ }
+ if(page===2){
+ out+=label(22,82,'●  LIVE   /   DEMO',12,A?ink:red)+label(338,82,'FILTER   50 G',12,mut,'end');
+ if(A){
+ out+=rect(19,98,322,289,'#222623',10)+label(32,125,'TID  /  MIN',11,'#d2d8c8')+label(325,125,'TEMP  /  °C',11,'#d2d8c8','end')+txt(29,177,t,45,'#faf9ee',700,'start',mono)+txt(324,177,now,50,red,700,'end',mono)+chart(199,148,true);
+ out+=seq(3,k=>{let x=20+108*k;return panel(x,402,104,122)+label(x+52,423,['MÅL','FLÄKT','EFFEKT'][k],11,ink,'middle')+dial(x+52,471,35,[.78,air/100,.64][k],ink)+txt(x+52,479,[val(seconds)+'°',air+'%','64%'][k],17,ink,700,'middle')});
+ out+=seq(26,k=>rect(23+k*12.2,542,8,18,k<26*seconds/480?red:'#b7b9b2',1))
+ }else if(B){
+ out+=dial(180,233,128,now/250,'#f4eee2')+txt(180,246,now+'°',74,ink,400,'middle',serif)+label(180,272,'MÅL '+val(seconds)+'°  /  −3°C',12,'#fc6765','middle')+txt(180,326,t,26,ink,400,'middle',mono)+chart(349,125)+path('M20 513H340',edge)+label(22,545,'FLÄKT  '+air+'%',13,ink)+label(338,545,'EFFEKT  64%',13,ink,'end')
+ }else{
+ out+=dots(t,37,121,15.8,ink,'#e1e0db')+rect(20,219,320,86,ink,44)+txt(44,277,now+'°',49,bg,700)+label(312,255,'MÅL  '+val(seconds)+'°',13,bg,'end')+label(312,278,'Δ  −3°C',13,'#ff858a','end')+chart(333,139)+seq(2,k=>{let x=20+k*166;return rect(x,511,154,48,'#e6e5df',24)+label(x+77,540,k?'EFFEKT 64%':'FLÄKT '+air+'%',13,ink,'middle')})
+ }
+ out+=key(20,584,111,'Hem','home')+key(140,584,200,seconds===480?'Spela om':'Nästa 30 s  →','time',true);
+ }else if(page===0){
+ out+=label(22,87,'01   /   '+(connected?'ANSLUTEN':'FRÅNKOPPLAD'),12,ink)+circ(325,82,6,connected?'#459660':edge);
+ if(!connected){
+ out+=txt(22,189,'IKAWA Home',36,ink,700)+txt(22,231,'Välj din rost i Bluetooth-listan.',17,ink)+key(20,569,320,'Anslut i demo','connect',true)
+ }else{
+ out+=label(22,137,'RECEPT PÅ ROSTEN')+txt(20,182,'Filter 01',42,ink,B?400:700,'start',B?serif:'Arial')+label(22,208,'50 G    /    08:00    /    '+loaded[0][5]+'°C')+chart(241,127)+path('M20 409H340',edge)+txt(22,444,'Receptet finns redan på rosten.',16,ink,700)+txt(22,470,'Start sker med knappen på maskinen.',15,ink)+key(20,497,320,'Visa simulerad rostning','live',true)+key(20,556,320,'Redigera en kopia','edit')+label(180,628,'Koppla från',12,mut,'middle')+btn(80,605,200,44,'disconnect','Koppla från')
+ }
+ }else{
+ out+=label(22,86,'02   /   REDIGERAR KOPIA')+txt(20,134,'Filter 01',36,ink,600,'start',B?serif:'Arial')+key(20,159,154,'Temperatur','temp',!channel)+key(182,159,158,'Fläkt','air',!!channel)+chart(240,164)+label(180,464,'PUNKT '+(selected+1)+'    /    '+clock(times[channel][selected]),13,ink,'middle')+key(20,484,78,'−','minus')+key(262,484,78,'+','plus')+txt(180,519,draft[channel][selected]+(channel?'%':'°C'),34,ink,700,'middle')+label(180,561,'Endast i den här demon',11,mut,'middle')+key(20,582,107,'Avbryt','cancel')+key(136,582,204,'Ladda i demorost','load',true)
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 652" aria-label="'+titles[i]+'">'+out+'</svg>'
+}
+const box=document.querySelector('section');
+function draw(){
+ box.innerHTML=titles.map((title,i)=>'<article class="'+(i===skin?'chosen':'')+'"><h2>'+title+'</h2>'+screen(i)+'</article>').join('');
+ for(const [q,n] of [['.tabs',skin],['nav',page]])document.querySelectorAll(q+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===n))
+}
+function choose(i){skin=i;draw()}
+function view(i){page=i;draw()}
+function reset(){connected=true;seconds=255;channel=0;selected=3;loaded=copy(original);draft=copy(loaded);view(2)}
+function change(n){draft[channel][selected]=Math.max(channel?60:50,Math.min(channel?100:220,n));draw()}
+function act(op,k){
+ switch(op){
+ case 'home':page=0;break;
+ case 'connect':connected=true;break;
+ case 'disconnect':connected=false;break;
+ case 'edit':draft=copy(loaded);page=1;break;
+ case 'live':seconds=255;page=2;break;
+ case 'time':seconds=seconds===480?0:Math.min(seconds+30,480);break;
+ case 'air':case 'temp':channel=+(op==='air');selected=channel?1:3;break;
+ case 'drag':selected=+k;break;
+ case 'plus':case 'minus':return change(draft[channel][selected]+(op==='plus'?1:-1));
+ case 'load':loaded=copy(draft);connected=true;seconds=255;page=0;break;
+ case 'cancel':draft=copy(loaded);page=0;break;
+ }draw()
+}
+box.addEventListener('click',e=>{let d=e.target.dataset;if(d.op&&d.op!=='drag')act(d.op,d.k)});
+box.addEventListener('keydown',e=>{if(e.target.dataset.op&&['Enter',' '].includes(e.key)){e.preventDefault();act(e.target.dataset.op,e.target.dataset.k)}});
+box.addEventListener('pointerdown',e=>{if(e.target.dataset.op!=='drag')return;drag={id:e.pointerId,r:e.target.closest('svg').getBoundingClientRect()};box.setPointerCapture(e.pointerId);act('drag',e.target.dataset.k)});
+box.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id&&page===1)change(Math.round((channel?45:35)+(404-(e.clientY-drag.r.top)*652/drag.r.height)/164*(channel?60:195)))});
+box.addEventListener('lostpointercapture',()=>drag=null);
+draw()
+</script></html>

@@ -1,14 +1,14 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FreeKawa · IKAWA Home</title>
 <style>
 *{box-sizing:border-box}body{background:#dadad7;color:#171817;margin:0;font:15px Arial,sans-serif}main{max-width:1260px;margin:auto;padding:18px 12px 40px}header,nav,.tabs{display:flex;align-items:center;justify-content:space-between;gap:5px}header{padding:0 0 14px}b{font-size:22px;letter-spacing:-1px}small{font:11px monospace}nav{justify-content:center;margin-bottom:12px}button{border:0;font:inherit;cursor:pointer;min-height:44px;background:none;color:inherit;padding:0 12px;border-radius:24px}button[aria-pressed=true]{background:#191918;color:white}section{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}svg{width:100%;display:block;border-radius:22px;box-shadow:0 9px 21px #2222;user-select:none;-webkit-user-select:none}h2{font-size:16px;letter-spacing:-.4px;margin:5px 0 10px}p{text-align:center;font-size:13px;line-height:1.5}.tabs{display:none}[data-op]{cursor:pointer;touch-action:manipulation}[data-op]:focus-visible{outline:2px dashed #1b83f1}[data-op=drag]{touch-action:none}@media(max-width:850px){main{max-width:427px;padding-top:10px}section{display:block}article:not(.chosen){display:none}.tabs{display:flex}h2{display:none}button{padding:0 9px;font-size:14px}nav{margin-bottom:4px}header{padding:0}svg{margin-top:8px}} 
 </style>
 <main><header><b>FreeKawa</b><small>IKAWA HOME · DEMO</small></header>
-<div class="tabs"><button onclick="choose(0)">01 Studio</button><button onclick="choose(1)">02 Optik</button><button onclick="choose(2)">03 Punkt</button></div>
-<nav><button onclick="view(0)">Hem</button><button onclick="view(1)">Redigera</button><button onclick="view(2)">Live</button><button onclick="reset()" aria-label="Återställ">↺</button></nav>
-<section></section><p>Simulerade värden · Ingen Bluetooth eller styrning av rosten.<br>Välj Redigera och dra i kurvans punkter eller använd − och +.</p></main>
+<div class="tabs"><button onclick="choose(0)">01 Studio</button><button onclick="choose(1)">02 Optics</button><button onclick="choose(2)">03 Dot</button></div>
+<nav><button onclick="view(0)">Home</button><button onclick="view(1)">Edit</button><button onclick="view(2)">Live</button><button onclick="reset()" aria-label="Reset">↺</button></nav>
+<section></section><p>Simulated readings · No Bluetooth or roaster control.<br>Select Edit and drag the points or use − and +.</p></main>
 <script>
-const titles=['01   Studio / Teenage Engineering','02   Optik / Leica','03   Punkt / Nothing'];
+const titles=['01   Studio / Teenage Engineering','02   Optics / Leica','03   Dot / Nothing'];
 let skin=0,page=2,connected=true,seconds=255,channel=0,selected=3,drag=null;
 const original=[[50,128,161,190,201,210],[85,72,65]],copy=x=>x.map(a=>a.slice());
 let loaded=copy(original),draft=copy(loaded);
@@ -47,7 +47,7 @@ function screen(i){
  z+=path(d,red,3)+path('M'+x(seconds)+' '+y+'v'+h,red,1.2)+circ(x(seconds),yy(now,0),5,red)
  }
  z+=seq(5,k=>label(x(k*120),y+h+18,clock(k*120),10,fg,k===0?'start':k===4?'end':'middle'));
- if(page===1)z+=pts[channel].map((v,k)=>{let xx=x(times[channel][k]),q=yy(v,channel);return circ(xx,q,k===selected?10:7,red)+circ(xx,q,3,bg)+btn(xx-20,q-22,40,44,'drag','Punkt '+(k+1)).replace('role=', 'data-k="'+k+'" role=')}).join('');
+ if(page===1)z+=pts[channel].map((v,k)=>{let xx=x(times[channel][k]),q=yy(v,channel);return circ(xx,q,k===selected?10:7,red)+circ(xx,q,3,bg)+btn(xx-20,q-22,40,44,'drag','Point '+(k+1)).replace('role=', 'data-k="'+k+'" role=')}).join('');
  return z
  }
  function dial(x,y,r,p,colour){
@@ -57,24 +57,24 @@ function screen(i){
  if(page===2){
  out+=label(22,82,'●  LIVE   /   DEMO',12,A?ink:red)+label(338,82,'FILTER   50 G',12,mut,'end');
  if(A){
- out+=rect(19,98,322,289,'#222623',10)+label(32,125,'TID  /  MIN',11,'#d2d8c8')+label(325,125,'TEMP  /  °C',11,'#d2d8c8','end')+txt(29,177,t,45,'#faf9ee',700,'start',mono)+txt(324,177,now,50,red,700,'end',mono)+chart(199,148,true);
- out+=seq(3,k=>{let x=20+108*k;return panel(x,402,104,122)+label(x+52,423,['MÅL','FLÄKT','EFFEKT'][k],11,ink,'middle')+dial(x+52,471,35,[.78,air/100,.64][k],ink)+txt(x+52,479,[val(seconds)+'°',air+'%','64%'][k],17,ink,700,'middle')});
+ out+=rect(19,98,322,289,'#222623',10)+label(32,125,'TIME  /  MIN',11,'#d2d8c8')+label(325,125,'TEMP  /  °C',11,'#d2d8c8','end')+txt(29,177,t,45,'#faf9ee',700,'start',mono)+txt(324,177,now,50,red,700,'end',mono)+chart(199,148,true);
+ out+=seq(3,k=>{let x=20+108*k;return panel(x,402,104,122)+label(x+52,423,['TARGET','AIRFLOW','POWER'][k],11,ink,'middle')+dial(x+52,471,35,[.78,air/100,.64][k],ink)+txt(x+52,479,[val(seconds)+'°',air+'%','64%'][k],17,ink,700,'middle')});
  out+=seq(26,k=>rect(23+k*12.2,542,8,18,k<26*seconds/480?red:'#b7b9b2',1))
  }else if(B){
- out+=dial(180,233,128,now/250,'#f4eee2')+txt(180,246,now+'°',74,ink,400,'middle',serif)+label(180,272,'MÅL '+val(seconds)+'°  /  −3°C',12,'#fc6765','middle')+txt(180,326,t,26,ink,400,'middle',mono)+chart(349,125)+path('M20 513H340',edge)+label(22,545,'FLÄKT  '+air+'%',13,ink)+label(338,545,'EFFEKT  64%',13,ink,'end')
+ out+=dial(180,233,128,now/250,'#f4eee2')+txt(180,246,now+'°',74,ink,400,'middle',serif)+label(180,272,'TARGET '+val(seconds)+'°  /  −3°C',12,'#fc6765','middle')+txt(180,326,t,26,ink,400,'middle',mono)+chart(349,125)+path('M20 513H340',edge)+label(22,545,'AIRFLOW  '+air+'%',13,ink)+label(338,545,'POWER  64%',13,ink,'end')
  }else{
- out+=dots(t,37,121,15.8,ink,'#e1e0db')+rect(20,219,320,86,ink,44)+txt(44,277,now+'°',49,bg,700)+label(312,255,'MÅL  '+val(seconds)+'°',13,bg,'end')+label(312,278,'Δ  −3°C',13,'#ff858a','end')+chart(333,139)+seq(2,k=>{let x=20+k*166;return rect(x,511,154,48,'#e6e5df',24)+label(x+77,540,k?'EFFEKT 64%':'FLÄKT '+air+'%',13,ink,'middle')})
+ out+=dots(t,37,121,15.8,ink,'#e1e0db')+rect(20,219,320,86,ink,44)+txt(44,277,now+'°',49,bg,700)+label(312,255,'TARGET  '+val(seconds)+'°',13,bg,'end')+label(312,278,'Δ  −3°C',13,'#ff858a','end')+chart(333,139)+seq(2,k=>{let x=20+k*166;return rect(x,511,154,48,'#e6e5df',24)+label(x+77,540,k?'POWER 64%':'AIRFLOW '+air+'%',13,ink,'middle')})
  }
- out+=key(20,584,111,'Hem','home')+key(140,584,200,seconds===480?'Spela om':'Nästa 30 s  →','time',true);
+ out+=key(20,584,111,'Home','home')+key(140,584,200,seconds===480?'Replay':'Next 30 s  →','time',true);
  }else if(page===0){
- out+=label(22,87,'01   /   '+(connected?'ANSLUTEN':'FRÅNKOPPLAD'),12,ink)+circ(325,82,6,connected?'#459660':edge);
+ out+=label(22,87,'01   /   '+(connected?'CONNECTED':'DISCONNECTED'),12,ink)+circ(325,82,6,connected?'#459660':edge);
  if(!connected){
- out+=txt(22,189,'IKAWA Home',36,ink,700)+txt(22,231,'Välj din rost i Bluetooth-listan.',17,ink)+key(20,569,320,'Anslut i demo','connect',true)
+ out+=txt(22,189,'IKAWA Home',36,ink,700)+txt(22,231,'Pick your roaster from the Bluetooth list.',17,ink)+key(20,569,320,'Simulate connection','connect',true)
  }else{
- out+=label(22,137,'RECEPT PÅ ROSTEN')+txt(20,182,'Filter 01',42,ink,B?400:700,'start',B?serif:'Arial')+label(22,208,'50 G    /    08:00    /    '+loaded[0][5]+'°C')+chart(241,127)+path('M20 409H340',edge)+txt(22,444,'Receptet finns redan på rosten.',16,ink,700)+txt(22,470,'Start sker med knappen på maskinen.',15,ink)+key(20,497,320,'Visa simulerad rostning','live',true)+key(20,556,320,'Redigera en kopia','edit')+label(180,628,'Koppla från',12,mut,'middle')+btn(80,605,200,44,'disconnect','Koppla från')
+ out+=label(22,137,'PROFILE ON ROASTER')+txt(20,182,'Filter 01',42,ink,B?400:700,'start',B?serif:'Arial')+label(22,208,'50 G    /    08:00    /    '+loaded[0][5]+'°C')+chart(241,127)+path('M20 409H340',edge)+txt(22,444,'Profile already on the roaster.',16,ink,700)+txt(22,470,'Use the physical button to start.',15,ink)+key(20,497,320,'View simulated roast','live',true)+key(20,556,320,'Edit a copy','edit')+label(180,628,'Disconnect',12,mut,'middle')+btn(80,605,200,44,'disconnect','Disconnect')
  }
  }else{
- out+=label(22,86,'02   /   REDIGERAR KOPIA')+txt(20,134,'Filter 01',36,ink,600,'start',B?serif:'Arial')+key(20,159,154,'Temperatur','temp',!channel)+key(182,159,158,'Fläkt','air',!!channel)+chart(240,164)+label(180,464,'PUNKT '+(selected+1)+'    /    '+clock(times[channel][selected]),13,ink,'middle')+key(20,484,78,'−','minus')+key(262,484,78,'+','plus')+txt(180,519,draft[channel][selected]+(channel?'%':'°C'),34,ink,700,'middle')+label(180,561,'Endast i den här demon',11,mut,'middle')+key(20,582,107,'Avbryt','cancel')+key(136,582,204,'Ladda i demorost','load',true)
+ out+=label(22,86,'02   /   EDITING COPY')+txt(20,134,'Filter 01',36,ink,600,'start',B?serif:'Arial')+key(20,159,154,'Temperature','temp',!channel)+key(182,159,158,'Airflow','air',!!channel)+chart(240,164)+label(180,464,'POINT '+(selected+1)+'    /    '+clock(times[channel][selected]),13,ink,'middle')+key(20,484,78,'−','minus')+key(262,484,78,'+','plus')+txt(180,519,draft[channel][selected]+(channel?'%':'°C'),34,ink,700,'middle')+label(180,561,'Demo only',11,mut,'middle')+key(20,582,107,'Cancel','cancel')+key(136,582,204,'Load demo profile','load',true)
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 652" aria-label="'+titles[i]+'">'+out+'</svg>'
 }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeKawa • Design studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6e5e1;color:#191918;font:15px "DM Sans",Arial,sans-serif}button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none;min-height:44px}nav{padding:14px;display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap}select,nav button{border:1px solid #bbb;background:white;border-radius:8px;height:44px;padding:0 13px}main{display:grid;grid-template-columns:minmax(0,390px);justify-content:center;gap:30px 24px;padding:10px 12px 32px}.all{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));max-width:1510px;margin:auto}header,footer,.row,.keys{display:flex;align-items:center;justify-content:space-between;gap:6px}header{padding:0 2px 12px}header strong{font-size:17px;letter-spacing:-.5px}header small{font:12px monospace}article{color:var(--ink);background:var(--bg);border-radius:24px;overflow:hidden;padding:21px 20px;display:flex;flex-direction:column;min-height:570px;box-shadow:0 4px 14px #0001;position:relative}.brand{font-size:21px;letter-spacing:-1.1px;font-weight:800}.flag,small,.keys,.tag{font:600 11px/1.4 "DM Mono",monospace;letter-spacing:.04em}.flag{border:1px solid;padding:3px 7px;border-radius:20px}.device{border-block:1px solid var(--line);margin:18px 0 21px;min-height:45px;font-size:13px}.device button{text-decoration:underline;font-size:12px;padding:0}.dot{display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:50%;margin-right:6px}.tag{text-transform:uppercase}.title{font-size:clamp(29px,8.4vw,38px);letter-spacing:-1.7px;line-height:1.05;margin:6px 0 9px;font-weight:750}.sub{font-size:14px}.plot{margin:18px 0 12px}.plot svg{display:block;width:100%;height:149px}.keys{margin-top:8px;font-size:10px}.keys span:first-child{color:var(--accent)}.next{margin-top:auto;padding:16px 0 10px;font-size:14px;line-height:1.4}.action{padding:14px 18px;background:var(--accent);color:var(--on);font-weight:700;width:100%;border-radius:10px;text-align:left;display:flex;justify-content:space-between;align-items:center;min-height:52px}.alt{text-decoration:underline;margin-top:3px;width:100%}.step{font-variant-numeric:tabular-nums}.t0 .title,.t5 .title{font:italic 40px/1 Georgia,serif;letter-spacing:-2px}.t0 .brand,.t5 .brand{font: bold 23px Georgia,serif}.t0 .action,.t5 .action{border-radius:40px}.t1,.t4{font-family:"DM Mono",monospace}.t1 .plot,.t4 .plot{border:1px solid var(--line);padding:8px;border-radius:5px}.t1 .title,.t4 .title{font-size:30px;letter-spacing:-1.6px}.t1 .action,.t2 .action,.t4 .action,.t6 .action{border-radius:0}.t2 .title,.t6 .title{font:900 39px/.97 "Barlow Condensed",Impact,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:-1px}.t2 .device,.t6 .device{border-width:3px}.t2 .action,.t6 .action{border:2px solid;box-shadow:4px 4px var(--ink)}.t2 .flag,.t6 .flag{border-radius:0;transform:rotate(-5deg)}.t3 .plot,.t7 .plot{order:0;background:var(--line);padding:12px;border-radius:18px}.t3 .title,.t7 .title{font-weight:500;letter-spacing:-2px}.t3 .action,.t7 .action{border-radius:16px}.t4 .plot{order:-1;margin:0 0 17px}.t5 .title{text-align:center;font-style:normal}.t5 .tag,.t5 .sub{text-align:center}.t6{background:repeating-linear-gradient(0deg,transparent 0 23px,#17281715 23px 24px),var(--bg)}.t7 .plot{order:-1;margin-top:0}.reset{font-size:12px;text-decoration:underline}footer{padding-top:6px;font-size:13px}button:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:2px}@media(max-width:380px){article{padding:18px 14px}.title{font-size:30px!important}nav{gap:5px;padding:8px}select,nav button{padding:0 8px}}@media print{nav,footer{display:none}}
+</style>
+<nav><button id="prev" aria-label="Previous design">←</button><select aria-label="Design"></select><button id="next" aria-label="Next design">→</button><button id="compare">Compare all</button></nav>
+<main></main>
+<script>
+const themes=[
+['Nordic Press','fffaf0','202c25','a83814','ffffff','d8d6c6','A quiet coffee journal'],
+['Night Shift','101719','ecf6f6','89f9b8','0c2419','2a4145','A low-light instrument'],
+['Pit Lane','ff572b','191817','191817','fff6eb','c03b1b','Vintage racing graphics'],
+['Glacier','f3f7ff','122c55','144fcb','ffffff','dce9ff','Cool, tactile controls'],
+['Blueprint','123c91','f4f8ff','ffdf63','15327a','4169b5','An engineering drawing'],
+['After Hours','33162a','ffe5c9','ffa99b','33162a','6e3d55','A late-night listening bar'],
+['Field Notes','eaf199','182d23','182d23','eff69c','abb86c','A field notebook'],
+['Ceramic','f5eee5','392718','77411d','fffaf0','e8d9c6','Warm studio stoneware']];
+let i=0,all=false,step=0,connected=true,detail=false,adjust=0;
+const main=document.querySelector('main'),sel=document.querySelector('select');
+themes.forEach(([name],j)=>sel.add(new Option(('0'+(j+1))+'  '+name,j)));
+function chart(j,live){
+ const end=24-adjust;
+ const curve='M0 121 Q26 77 59 63 T137 39 T213 31 L292 '+end;
+ const id='shade'+j;
+ return '<div class="plot"><svg viewBox="0 0 300 150" role="img" aria-label="Illustrative roast profile, temperature rises and airflow falls"><defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><g transform="translate(4 0)">'+
+ Array.from({length:9},(_,k)=>'<path stroke="currentColor" opacity=".14" d="M'+(36.5*k)+' 10v120"/>').join('')+
+ [10,40,70,100,130].map(y=>'<path stroke="currentColor" opacity=".2" d="M0 '+y+'h292"/>').join('')+
+ '<path d="'+curve+' V130H0Z" fill="url(#'+id+')"/><path d="'+curve+'" stroke="var(--accent)" stroke-width="3.5" fill="none"/><path d="M0 74L140 94L292 104" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+
+ [[0,121],[59,63],[137,39],[213,31],[292,end]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" stroke-width="2" stroke="var(--accent)" fill="var(--bg)"/>').join('')+
+ (live?'<path d="M0 124 Q28 83 59 69 T137 45 L155 43" fill="none" stroke="currentColor" stroke-width="3"/><path d="M155 10V130" stroke="currentColor"/>':'')+
+ '<g font-size="10" font-family="monospace" fill="currentColor"><text y="146">0:00</text><text x="135" y="146">4:00</text><text x="268" y="146">8:00</text></g></g></svg><div class="keys"><span>━ Temperature</span><span>┄ Airflow</span></div></div>'}
+function render(){
+ sel.value=i;main.className=all?'all':'';document.querySelector('#compare').textContent=all?'Single view':'Compare all';
+ main.innerHTML=themes.map(([name,bg,ink,a,on,line,desc],j)=>{
+ if(!all&&j!==i)return '';
+ let live=step===3,edit=step===1;
+ let [tag,title,sub,hint,cta,alt]=!connected?['01 / Setup','Find your roaster','IKAWA Home · Bluetooth','Choose your roaster to read its recipe.','Connect roaster','Reset demo']:detail?['Device details','IKAWA Home','Demo unit · 50 g','Roaster status and profile are simulated.','Back','Disconnect demo']: [
+ ['On your roaster','Jingle Juice','Honduras  /  Natural  /  50 g','This recipe is already on the roaster.','Review & roast','Edit a copy'],
+ ['Editing a copy','Jingle Juice','Final point  /  '+(205+adjust)+' °C  /  Demo','Only this draft changes. Tap +1°C to try it.','Send to demo roaster','+1°C to final point'],
+ ['Ready to roast','Jingle Juice','Honduras  /  50 g  /  '+(205+adjust)+' °C','In a real roast, press the physical start button on your IKAWA Home.','Simulate physical start','Back to profile'],
+ ['Roasting  /  04:15','187 °C','Target 190 °C  /  Airflow 72%','Demo snapshot. Viewing data never changes the roast.','View roast summary','Roaster details'],
+ ['Roast summary','08:00','Jingle Juice  /  50 g','Preview only. No roast data has been saved.','Restart demo','View sample data']][step];
+ return '<section><header><strong>'+name+'</strong><small>0'+(j+1)+' / 08</small></header><article class="t'+j+'" style="--bg:#'+bg+';--ink:#'+ink+';--accent:#'+a+';--on:#'+on+';--line:#'+line+'"><div class="row"><div class="brand">freeKAWA</div><span class="flag">DEMO</span></div><div class="row device"><span><i class="dot"></i>'+(connected?'IKAWA Home · Connected':'Disconnected')+'</span><button data-op="info">'+(connected?'Details':'Connect')+'</button></div><div class="tag">'+tag+'</div><div class="title">'+title+'</div><div class="sub">'+sub+'</div>'+chart(j,live&&!detail)+'<div class="next" aria-live="polite">'+hint+'</div><button class="action" data-op="go">'+cta+'<span>→</span></button><button class="alt" data-op="alt">'+alt+'</button></article><footer>'+desc+'<button class="reset" data-op="reset">Reset</button></footer></section>'
+ }).join('')}
+function reset(){step=adjust=0;connected=true;detail=false}
+main.onclick=e=>{let op=e.target.closest('button')?.dataset.op;if(!op)return;
+ if(op==='reset')reset();
+ else if(!connected){if(op==='alt')reset();else connected=true}
+ else if(op==='info')detail=!detail;
+ else if(detail){detail=false;if(op==='alt'){reset();connected=false}}
+ else if(op==='go'){if(step===4)reset();else step=[2,2,3,4][step]}
+ else if(step===1)adjust=(adjust+1)%6;
+ else if(step===3)detail=true;
+ else step=[1,1,0,3,3][step];
+ render()};
+function choose(n){i=(n+8)%8;all=false;render()}
+sel.onchange=()=>choose(+sel.value);document.querySelector('#prev').onclick=()=>choose(i-1);document.querySelector('#next').onclick=()=>choose(i+1);document.querySelector('#compare').onclick=()=>{all=!all;render()};render();
+</script></html>

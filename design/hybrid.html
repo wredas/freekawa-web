@@ -5,6 +5,7 @@
 </style>
 <main><nav aria-label="Hoppa till en vy"></nav><div id="app"></div><p>Interaktiv demo • Ingen anslutning till rosten.<br>En sekund i demon motsvarar 15 sekunder i rostningen.</p></main>
 <script>
+(()=>{
 const $=s=>document.querySelector(s),app=$('#app'),nav=$('nav');
 const names=['Start','Recept','Editor','Live','Kylning','Klar'];
 const ink='#20231f',soft='#585e58',paper='#f6f6f1',body='#e8e9e3',orange='#fb581e',hot='#d43e0a',line='#c5c8bf',white='#fffffc',mono='DejaVu Sans Mono';
@@ -36,11 +37,11 @@ function chart(x,y,w,h,edit=false,live=false){
 }
 function legend(y){return l('M22 '+y+'h25',orange,3.5)+text(55,y+4,'Uppmätt',13,ink,600)+l('M159 '+y+'h25',ink,2,'6 4')+text(192,y+4,'Recept',13,ink,600)}
 function dial(x,y,value,caption){return tag(x,y,caption)+text(x,y+32,value,24,ink,600)}
-function top(){
+function drawHeader(){
  return r(0,0,380,714,body,22)+text(20,40,'FreeKawa',23,ink,700)+seq(7,j=>r(145+j*4,25,2,15,j===6?orange:ink))+tag(360,37,'IKAWA HOME   /   DEMO','end',ink)+l('M20 58H360',line)+tag(20,84,['01  ANSLUT','02  PÅ ROSTEN','03  REDIGERA KOPIA','04  ROSTNING','05  KYLNING','06  FÄRDIG'][page],'start',ink,12)+tag(360,84,page?'FILTER 01':'BLUETOOTH','end')
 }
-function screen(){
- let a=top(),now=Math.round(actual(t)),goal=Math.round(at(t));
+function drawScreen(){
+ let a=drawHeader(),now=Math.round(actual(t)),goal=Math.round(at(t));
  if(page===0){
  a+=text(20,151,'Anslut din rost',36,ink,700)+text(21,183,'Läs in receptet från din IKAWA Home.',16);
  a+=r(20,217,340,285,paper,14)+seq(5,j=>l('M'+(204+j*18)+' '+(316-j*12)+'q'+(13+j*6)+' '+(13+j*12)+' 0 '+(26+j*24),j<3?orange:line,2.6));
@@ -75,7 +76,7 @@ function screen(){
 }
 function draw(){
  document.body.classList.toggle('wide',full&&page===3);
- app.innerHTML=screen();nav.innerHTML=names.map((v,i)=>'<button aria-current="'+(i===page)+'" onclick="jump('+i+')">'+v+'</button>').join('')
+ app.innerHTML=drawScreen();nav.innerHTML=names.map((v,i)=>'<button aria-current="'+(i===page)+'" data-view="'+i+'">'+v+'</button>').join('')
 }
 function jump(n){page=n;run=full=false;if(n===2){draft=copy(recipe);ch=0;idx=3}if(n===3)t=255;if(n>3){t=480;cool=n===4?30:90}draw()}
 function adjust(n){draft[ch][idx]=Math.max(ch?60:50,Math.min(ch?100:220,n));draw()}
@@ -105,5 +106,7 @@ app.onkeydown=e=>{if(e.target.dataset.do&&['Enter',' '].includes(e.key)){e.preve
 app.onpointerdown=e=>{if(e.target.dataset.do!=='point')return;drag={id:e.pointerId,r:e.target.closest('svg').getBoundingClientRect()};app.setPointerCapture(e.pointerId);act('point',e.target.dataset.k)};
 app.onpointermove=e=>{if(drag&&e.pointerId===drag.id&&page===2)adjust(Math.round((ch?55:25)+(430-(e.clientY-drag.r.top)*714/drag.r.height)/232*(ch?50:200)))};
 app.onlostpointercapture=()=>drag=null;
+nav.addEventListener("click",e=>{if(e.target.dataset.view!==undefined)jump(Number(e.target.dataset.view))});
 setInterval(()=>{if(run)tick(15)},1000);draw()
+})();
 </script></html>

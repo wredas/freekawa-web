@@ -22,6 +22,14 @@ The current live view retains 120 samples. At the nominal 500 ms polling interva
 - Check with a session longer than 120 samples. The export must still contain the first and last samples, and later edits must leave the session recipe unchanged.
 - Candidate formats include CSV for analysis and JSON for a complete session. Evaluate Artisan compatibility separately.
 
+## Phase 3 research — Can IKAWA Home finish cooling early?
+
+Investigate whether a **Finish cooling** button could safely shorten the wait between batches. Ending a roast starts cooling. The question here is whether the roaster can end cooling once it has started.
+
+- Check IKAWA Home documentation and app behavior for a supported command that FreeKawa may be missing. The editor’s 70–180 second range alone establishes no firmware limits.
+- Observe normal cooldowns under supervision using read-only telemetry. Record firmware version, programmed duration, elapsed time, temperatures and state transitions. Check whether the machine signals readiness and whether time, temperature or both govern completion.
+- Document the evidence and remaining unknowns. Only propose a control if the machine explicitly supports the request and enforces its own safety limits. Keep all protections intact and require device confirmation before showing completion. If support remains unclear, keep cooling read-only.
+
 ## Alongside the redesign
 
 Track [upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) before changing editor constraints. Review hardware assumptions separately. Keep the farm-name import fix independent of the redesign so it can be proposed upstream.

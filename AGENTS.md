@@ -19,3 +19,7 @@ Use English for code, documentation and UI text. Review [the feature inventory](
 Use Node 24 and the setup in [offline testing](docs/offline-testing.md). Keep recipe checks independent of the UI. Run `npm run typecheck`, `npm test` and `npm run build` before completing a change. Report failed, pending or unrun checks explicitly.
 
 Keep reusable fixes separate from Studio-specific work so they can be reviewed independently. Preserve compatibility with the published libraries where possible. Obtain the project owner's approval before submitting anything upstream.
+
+## Explaining changes to the project owner
+
+For each substantive code change, explain in plain language what changed and why. Walk through a short excerpt from the actual change using a roasting example where helpful. Explain unfamiliar programming terms. Identify risks and edge cases, describe what was tested and give the results, including any checks still needed on the roaster. Flag significant risks when discovered, even outside the immediate task. Distinguish reproduced failures from suspected issues.

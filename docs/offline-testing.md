@@ -1,27 +1,21 @@
-# Offline web regression checks
+# Offline recipe checks
 
-Use Node 24. Run from the repository root.
+Use Node 24. From the repository root run the following commands.
 
 ```sh
 npm ci
-npx playwright-core install chromium --only-shell
 npm run typecheck
 npm test
 npm run build
 ```
 
-On Linux CI add `--with-deps` to the browser install. To use a preinstalled Chromium, set `CHROMIUM_PATH` to its executable instead of installing the browser.
+The five Node tests cover the 60 template combinations, legacy encoding of curve data, endpoint alignment and cooldown normalization. They are independent of the UI and require no browser or roaster. They do not exercise the interactive editor, device commands or firmware.
 
-The Node tests decode the 60 template links and exercise the web encoder and point helpers. The Chromium tests launch a loopback-only Vite server with test aliases for the Bluetooth adapter and command client. Web Bluetooth is also hidden in the test page. The application still uses its actual profile mapper and React event handlers. The production build has no test aliases. Never pair a device for this suite.
+## Observations for Studio
 
-## Interpreting results
-
-- No-write checks watch the client boundary. A simulated successful reply does not establish that firmware accepted a profile. No live device or IKAWA Home import is exercised.
-- A timeout means the write outcome is unknown. Tests check the immediate command sequence. They do not guarantee what happens after reconnecting.
-- A fourth airflow point is a diagnostic case only. The test observes eligibility and never presses Send. The three-point Home rule does not establish firmware capacity.
-- A resolved negative reply can still populate the loaded recipe from the local draft. The suite checks for duplicate writes and reports missing error feedback. Require a separate fix and test for rejection handling and readback before calling this state verified.
-- A profile carrying only a farm name in nested metadata loses that origin on import. The executable TODO records the expected value. Remove the TODO when fixing the importer.
-- Template cooldown normalization currently changes 20 source values. Nineteen durations below 70 seconds become 70 seconds and one raw fan value of 179 becomes 180. Check the diagnostic list when changing templates or validation. Preserve the distinction between source data and editor defaults.
+- Template normalization currently raises 19 cooldown durations to 70 seconds and one raw fan value from 179 to 180. Review the diagnostic list when changing template or cooldown rules.
+- The existing importer can lose a nested farm name without a share ID. The controller can also display a locally sent draft as loaded without readback. These are observations from the earlier UI review, outside the current suite.
+- [Upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) addresses the editor's Add control at three airflow points. This alone does not establish device limits or validate imported profiles for direct transmission.
 
 ## Later hardware verification
 

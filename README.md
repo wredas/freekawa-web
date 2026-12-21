@@ -1,5 +1,7 @@
 # freekawa-web
 
+[FreeKawa Studio roadmap](ROADMAP.md) · [Feature inventory](docs/studio-feature-inventory.md)
+
 Reference web app for `@freekawa/ikawa-home-protocol` and `@freekawa/ikawa-home-web-bluetooth`.
 
 This project is currently validated against **IKAWA Home** roasters. It is not claiming IKAWA Pro compatibility.
@@ -45,7 +47,7 @@ Expected repository settings:
 
 - Pages source: `GitHub Actions`
 - Repository name: `freekawa-web`
-- Published site URL: `https://tylergunderson.github.io/freekawa-web/`
+- Published site URL: `https://wredas.github.io/freekawa-web/`
 
 Manual verification after deploy:
 

@@ -1,5 +1,9 @@
 # Working on FreeKawa Studio
 
+## Before starting work
+
+Read the [roadmap](ROADMAP.md) to identify the current phase and scope. Check for a relevant product requirements document (PRD) in the repository or linked from the task. If one exists, read it and use its acceptance criteria when planning and verifying the change. If none exists, proceed from the task and roadmap without requiring a new PRD. Update the roadmap when an agreed priority or milestone changes.
+
 Use English for code, documentation and UI text. Review [the feature inventory](docs/studio-feature-inventory.md) when replacing an existing workflow. Preserve existing functionality unless the change is intentional and documented. Keep observed behavior, proposed changes and hardware evidence separate.
 
 ## Device boundary

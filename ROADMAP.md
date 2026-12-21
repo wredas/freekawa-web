@@ -20,7 +20,7 @@ Start each fix with a failing offline test where possible. The observations belo
 
 ### High priority
 
-- [ ] **Verify profile transfers.** The current handler treats a resolved write as a loaded profile. Check for a positive reply, read the device profile back and compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Confirm reply semantics and normalization on hardware in phase 3.
+- [ ] **Verify profile transfers.** The current handler treats a resolved write as a loaded profile. Test the reply and profile readback separately. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
 - [ ] **Preserve missing measurements.** An offline test showed that missing temperature and a real zero both become zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
 
 ### Medium priority
@@ -43,6 +43,11 @@ The current live view retains 120 samples. At the nominal 500 ms polling interva
 - Retain every received sample from session start through cooldown with timestamps, units and available readings. Preserve gaps and flag incomplete recordings. Keep targets distinguishable from measurements.
 - Check with a session longer than 120 samples. The export must still contain the first and last samples, and later edits must leave the session recipe unchanged.
 - Candidate formats include CSV for analysis and JSON for a complete session. Evaluate Artisan compatibility separately.
+
+## Phase 3 profile transfer replies
+
+- [ ] During a supervised, user-initiated transfer of a known recipe, log the firmware version, outgoing profile, exact `setProfile` reply (or lack of one) and subsequent `getProfile` readback. Compare the sent and stored points and record any rounding or other adjustments.
+- [ ] Map observed replies to outcomes before deciding when Studio can show “Verified on roaster”. Do not assume that `OK` confirms storage. Document which outcomes remain unobserved, including rejection if applicable. Keep ambiguous results unverified.
 
 ## Phase 3 research — Can IKAWA Home finish cooling early?
 

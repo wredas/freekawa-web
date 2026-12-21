@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit --pretty false",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.11.1",

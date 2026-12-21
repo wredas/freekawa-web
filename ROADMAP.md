@@ -1,17 +1,39 @@
 # FreeKawa Studio roadmap
 
-**Next up — Studio design.** The first release should let an IKAWA Home user create, edit, transfer and monitor a recipe in the new interface while retaining the workflows in the [feature inventory](docs/studio-feature-inventory.md).
+**Next up — Reliability checks before the Studio redesign.** The first release should let an IKAWA Home user create, edit, transfer and monitor a recipe in the new interface while retaining the workflows in the [feature inventory](docs/studio-feature-inventory.md).
 
 | Phase | Status | Outcome |
 | --- | --- | --- |
 | 0 · Foundation | Complete | Our fork has its own [Pages site](https://wredas.github.io/freekawa-web/), recipe checks, automated builds and migration notes. |
-| 1 · Studio design | Next | Use the [Studio reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1) for navigation, typography, the recipe editor, charts and live view. Design for desktop and mobile, with clear feedback when Bluetooth is unavailable. |
+| 0.5 · Reliability | Next | [Reproduce and fix reliability issues](#phase-05-fix-list) offline. Carry hardware checks into phase 3. |
+| 1 · Studio design | Planned | Use the [Studio reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1) for navigation, typography, the recipe editor, charts and live view. Design for desktop and mobile, with clear feedback when Bluetooth is unavailable. |
 | 2 · Functional migration | Planned | Reconnect existing editor, import, conversion, export and roaster workflows. Reuse the current libraries. Check the inventory and prepare full-session capture for phase 4. |
 | 3 · Hardware verification | Planned | Start with read-only checks on IKAWA Home. Verify profile values and telemetry, then check transfer and readback under supervision using the [hardware checklist](docs/offline-testing.md#later-hardware-verification). |
 | 4 · Roast export | Planned after v1 | Export the recipe, measured data or both together for one roast. |
 | 5 · Recipe library | Future | Save, organize and duplicate recipes. |
 | 6 · Roast history | Future | Keep past sessions with their recipe, measurements, notes and results. |
 | 7 · Advanced analytics | Future | Compare roasts and investigate how measured curves differ from targets. |
+
+## Phase 0.5 fix list
+
+Start each fix with a failing offline test where possible. The observations below come from code review and synthetic inputs. Record supervised device results separately in phase 3.
+
+### High priority
+
+- [ ] **Verify profile transfers.** The current handler treats a resolved write as a loaded profile. Check for a positive reply, read the device profile back and compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Confirm reply semantics and normalization on hardware in phase 3.
+- [ ] **Preserve missing measurements.** An offline test showed that missing temperature and a real zero both become zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
+
+### Medium priority
+
+- [ ] **Separate live sessions.** Disconnect leaves the last sample and history in memory. Show sample age and stale or disconnected status. Test reconnecting during a roast and starting another batch. Keep earlier data available without mixing sessions.
+- [ ] **Unify recipe validation.** An offline test showed that a missing cooldown point passes editor validation but fails device mapping. Show the reason before Send. Share required checks while preserving format-specific rules. Test missing points and time limits, including the 720 s boundary.
+- [ ] **Prevent stale share links.** If encoding an edited recipe fails, block copying or opening the old link as the current draft. Test failure followed by successful re-encoding.
+- [ ] **Check monitoring restart races.** Simulate Stop or disconnect during the first status request and during a command that pauses polling. A late completion must not restart monitoring. An intentional restart should create only one polling loop.
+
+### Lower priority
+
+- [ ] **Resolve duplicate timestamps.** Test equal times within each curve, including after rounding. Determine supported behavior before changing validation. Explain rejected points and avoid silent edits.
+- [ ] **Split up AppController.** During phase 2, move validation, transfer and session handling into separate testable modules. Keep structural changes separate from intentional behavior changes.
 
 ## Prepare for roast export during phase 2
 

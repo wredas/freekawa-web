@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { templateSummary } from "../src/utils/templateSummary.ts";
 import protobuf from 'protobufjs';
 import { NEW_PROFILE_TEMPLATES as templates } from '../src/data/newProfileTemplates.ts';
 import { base64ToUint8Array } from '../src/utils/base64.ts';
@@ -68,4 +69,13 @@ test('cooldown clamps time and power including the total timeline boundary', () 
     assert.deepEqual(normalized([{ x: 4299, y: 179 }], 3600), [{ x: 4300, y: 180 }]);
     assert.deepEqual(normalized([{ x: 5401, y: 226 }], 3600), [{ x: 5400, y: 225 }]);
     assert.deepEqual(normalized([{ x: 7201, y: 200 }], 6500), [{ x: 7200, y: 200 }]);
+});
+
+test('picker shows roast time excluding cooldown and peak target before drop', () => {
+    const link = templates.find(t => t.name === 'Natural Filter Light (High Dev)').roastProfileLink;
+    assert.equal(templateSummary(schema, link), 'Roast time 6:46 · Peak target 255.6 °C');
+    assert.equal(templateSummary(null, link), null);
+    assert.equal(templateSummary(schema, ''), null);
+    for (const t of templates)
+        assert.match(templateSummary(schema, t.roastProfileLink), /^Roast time \d+:\d{2} · Peak target \d+\.\d °C$/, t.name);
 });

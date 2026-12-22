@@ -2082,6 +2082,7 @@ export default function App() {
                 open={newProfileModalOpen}
                 onClose={() => setNewProfileModalOpen(false)}
                 templates={NEW_PROFILE_TEMPLATES}
+                messageType={messageType}
                 onSelectTemplate={createProfileFromTemplate}
             />
 

@@ -6,6 +6,8 @@ import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import type { MessageType } from "../../types/protobuf";
+import { templateSummary } from "../../utils/templateSummary";
 import type {
     DevelopmentTime,
     NewProfileTemplate,
@@ -18,6 +20,7 @@ import type {
 interface NewProfileDialogProps {
     open: boolean;
     onClose: () => void;
+    messageType: MessageType;
     templates: NewProfileTemplate[];
     onSelectTemplate: (templateId: NewProfileTemplateId) => void;
 }
@@ -37,6 +40,7 @@ export function NewProfileDialog({
     open,
     onClose,
     templates,
+    messageType,
     onSelectTemplate,
 }: NewProfileDialogProps) {
     const [process, setProcess] = useState<RoastProcess>("Natural");
@@ -54,6 +58,13 @@ export function NewProfileDialog({
                     t.developmentTime === dev,
             ),
         [templates, process, category, degree, dev],
+    );
+
+    const summary = useMemo(
+        () => open && selectedTemplate
+            ? templateSummary(messageType, selectedTemplate.roastProfileLink)
+            : null,
+        [open, selectedTemplate, messageType],
     );
 
     const create = () => {
@@ -151,7 +162,7 @@ export function NewProfileDialog({
                             {selectedTemplate.name}
                         </Typography>
                         <Typography variant="caption" display="block">
-                            {selectedTemplate.durationLabel}
+                            {summary ?? (messageType ? "Preview unavailable" : "Loading preview…")}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
                             {selectedTemplate.notes}

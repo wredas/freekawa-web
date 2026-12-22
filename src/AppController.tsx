@@ -93,6 +93,7 @@ import {
     Legend,
 } from "chart.js";
 
+ChartJS.defaults.font.family = '"DM Mono", monospace';
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -135,7 +136,7 @@ const airflowCrosshairPlugin = {
         const label = `${percent}%`;
         ctx.setLineDash([]);
         ctx.fillStyle = "rgba(0,0,0,0.75)";
-        ctx.font = "12px sans-serif";
+        ctx.font = '12px "DM Mono", monospace';
         const pad = 4;
         const textW = ctx.measureText(label).width;
         const boxW = textW + pad * 2;

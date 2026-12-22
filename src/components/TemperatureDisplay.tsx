@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { readingStatus, type LiveSample } from "../ble/temperature";
-import "@fontsource/dm-mono/latin-400.css";
 import "./temperature.css";
 
 type Props = {

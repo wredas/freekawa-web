@@ -708,7 +708,7 @@ function MetricCard({ label, value }: { label: string; value: string }) {
             <Typography variant="caption" color="text.secondary">
                 {label}
             </Typography>
-            <Typography variant="body1" sx={{ fontWeight: 600 }}>
+            <Typography variant="body1" sx={{ fontFamily: '"DM Mono", monospace' }}>
                 {value}
             </Typography>
         </Box>

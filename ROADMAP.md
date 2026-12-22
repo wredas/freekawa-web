@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 0 · Foundation | Complete | Our fork has its own [Pages site](https://wredas.github.io/freekawa-web/), recipe checks, automated builds and migration notes. |
 | 0.5 · Reliability | Next | [Reproduce and fix reliability issues](#phase-05-fix-list) offline. Carry hardware checks into phase 3. |
-| 1 · Studio design | Planned | Use the [Studio reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1) for navigation, typography, the recipe editor, charts and live view. Design for desktop and mobile, with clear feedback when Bluetooth is unavailable. |
+| 1 · Studio design | Planned | Use the [Studio reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1) for navigation, the recipe editor, charts and live view. Use type specimen 04 (Space Grotesk Medium for headings and controls, Regular for body copy, DM Mono for readings and WREDAS). Design for desktop and mobile, with clear feedback when Bluetooth is unavailable. |
 | 2 · Functional migration | Planned | Reconnect existing editor, import, conversion, export and roaster workflows. Reuse the current libraries. Check the inventory and prepare full-session capture for phase 4. |
 | 3 · Hardware verification | Planned | Start with read-only checks on IKAWA Home. Verify profile values and telemetry, then check transfer and readback under supervision using the [hardware checklist](docs/offline-testing.md#later-hardware-verification). |
 | 4 · Roast export | Planned after v1 | Export the recipe, measured data or both together for one roast. |

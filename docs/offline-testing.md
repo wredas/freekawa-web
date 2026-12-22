@@ -9,7 +9,7 @@ npm test
 npm run build
 ```
 
-The five Node tests cover the 60 template combinations, legacy encoding of curve data, endpoint alignment and cooldown normalization. They are independent of the UI and require no browser or roaster. They do not exercise the interactive editor, device commands or firmware.
+The five recipe tests cover the 60 template combinations, legacy encoding of curve data, endpoint alignment and cooldown normalization. They are independent of the UI and require no browser or roaster. They do not exercise the interactive editor, device commands or firmware.
 
 ## Observations for Studio
 
@@ -25,3 +25,11 @@ The five Node tests cover the 60 template combinations, legacy encoding of curve
 4. Defer any write to a separate supervised check with a known supported recipe and confirmed idle state. Compare an independent readback with the intended profile. Stop on an ambiguous response. Do not probe limits, automatically resend or modify an active roast.
 
 See the [feature inventory](studio-feature-inventory.md) for the broader migration checklist.
+
+## Local diagnostics
+
+Open **Roaster → Export diagnostics** before refreshing or closing the tab. The app keeps the latest 12,000 events in memory across reconnects. Counters describe only retained events. Each device picker attempt has a new connection number. Review the JSON before sharing. It contains timings, numerical recipe curves, decoded sensor fields and selected response fields. Device IDs, names, tokens and exception messages are excluded. No automatic uploads occur.
+
+Live counts include only issued polling commands. A reply without a status payload differs from a status missing tempBelow, a timeout, a decode error and an explicit zero. Gaps use browser receipt times and can include command pauses. Recipe estimates use linear interpolation within the read curve only. Bootloader information is available when Info is requested and is not necessarily the firmware version.
+
+On a supervised, intentional Send, the app records the mapped settings, decoded reply code and sequence, then requests one profile readback after a reply. The comparison covers schema, sensor, temperature points, fan points and cooldown in device units. A match describes settings observed at readback time. It cannot establish that a write caused them or that the machine will follow the curve physically. Failure never triggers a second write. Keep hardware checks separate from offline tests.

@@ -20,8 +20,10 @@ Start each fix with a failing offline test where possible. The observations belo
 
 ### High priority
 
-- [ ] **Verify profile transfers.** The current handler treats a resolved write as a loaded profile. Test the reply and profile readback separately. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
-- [ ] **Preserve missing measurements.** An offline test showed that missing temperature and a real zero both become zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
+Offline diagnostics now capture profile replies, readbacks and live temperature gaps. See [local diagnostics](docs/offline-testing.md#local-diagnostics). Hardware reply semantics, other missing sensor fields and full session separation remain open.
+
+- [ ] **Verify profile transfers.** The handler now records the reply and compares a separate readback. Validate this on hardware. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
+- [ ] **Preserve missing measurements.** The live readout now preserves missing bean temperatures and setpoints separately from zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
 
 ### Medium priority
 
@@ -60,3 +62,11 @@ Investigate whether a **Finish cooling** button could safely shorten the wait be
 ## Alongside the redesign
 
 Track [upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) before changing editor constraints. Review hardware assumptions separately. Keep the farm-name import fix independent of the redesign so it can be proposed upstream.
+
+## Phase 3 · Identify the temperature signals
+
+Before using Actual, Target or Deviation, establish what the Home reports. The protocol library calls tempBelow beanTempC. That name alone does not identify the physical sensor. [IKAWA Home describes inlet air](https://ikawahome.com/blogs/home/how-does-the-ikawa-home-roasting-system-work) without specifying the Bluetooth field.
+
+- During a supervised normal roast, use read-only monitoring of a known profile. Record tempSensor from profile readback, pidSensor, tempAbove, tempBelow, filtered variants, state, device time and setpoint where present. Seek independent confirmation of the sensor mapping. Correlation alone cannot identify the control input.
+- Compare setpoint with the linear estimate from the readback at the same device times, both at knots and between them. Report timing offsets, rounding and residuals by roast phase. Separate preheat and cooling. Repeat on a different curve before generalizing.
+- Keep sensor readings, reported setpoint and estimated recipe values separate. Only present a tracking error when the controlled measurement and reference are established.

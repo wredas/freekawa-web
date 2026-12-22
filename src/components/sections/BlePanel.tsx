@@ -1,3 +1,5 @@
+import type { Diagnostics } from "../../ble/diagnostics";
+import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import BluetoothIcon from "@mui/icons-material/Bluetooth";
 import BluetoothDisabledIcon from "@mui/icons-material/BluetoothDisabled";
 import InfoIcon from "@mui/icons-material/Info";
@@ -19,7 +21,8 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Line } from "react-chartjs-2";
-import type { RoastTelemetrySample } from "@freekawa/ikawa-home-protocol";
+import type { LiveSample } from "../../ble/temperature";
+import { TemperatureDisplay } from "../TemperatureDisplay";
 import { alpha, useTheme } from "@mui/material/styles";
 import { MAX_AIRFLOW_RAW } from "../../rules";
 import type { Point } from "../../types/profile";
@@ -32,6 +35,7 @@ interface BlePanelProps {
     deviceName: string;
     mtu: number | null;
     error: string | null;
+    diagnostics: Diagnostics;
     lastResponse: string;
     onConnect: () => void;
     onDisconnect: () => void;
@@ -41,8 +45,8 @@ interface BlePanelProps {
     telemetryRunning: boolean;
     telemetryBusy: boolean;
     telemetryError: string | null;
-    telemetrySample: RoastTelemetrySample | null;
-    telemetryHistory: RoastTelemetrySample[];
+    telemetrySample: LiveSample | null;
+    telemetryHistory: LiveSample[];
     telemetryHistoryCount: number;
     profileCurvePoints: Point[];
     profileFanPoints: Point[];
@@ -65,6 +69,7 @@ export function BlePanel({
     busy,
     deviceName,
     error,
+    diagnostics,
     lastResponse,
     onConnect,
     onDisconnect,
@@ -98,14 +103,6 @@ export function BlePanel({
     const cardBorder = `1px solid ${alpha(theme.palette.divider, isDark ? 0.5 : 0.7)}`;
 
     const [showAirflowOverlay, setShowAirflowOverlay] = useState(false);
-    const recipePointsC = useMemo(
-        () =>
-            profileCurvePoints.map((point) => ({
-                timeSeconds: point.x / 10,
-                tempC: point.y / 10,
-            })),
-        [profileCurvePoints],
-    );
     const recipeFanPointsPct = useMemo(
         () =>
             profileFanPoints.map((point) => ({
@@ -114,22 +111,6 @@ export function BlePanel({
             })),
         [profileFanPoints],
     );
-
-    const currentRecipeTargetC = useMemo(() => {
-        if (!telemetrySample || recipePointsC.length < 2) return null;
-        return interpolateRecipeTempC(
-            recipePointsC,
-            telemetrySample.roastTimeSeconds,
-        );
-    }, [recipePointsC, telemetrySample]);
-
-    const currentRecipeDeltaC =
-        telemetrySample && currentRecipeTargetC !== null
-            ? telemetrySample.beanTempC - currentRecipeTargetC
-            : null;
-    const currentSetpointDeltaC = telemetrySample
-        ? telemetrySample.beanTempC - telemetrySample.setpointC
-        : null;
 
     const recipeTrackingChartData = useMemo(() => {
         const recipePoints = profileCurvePoints.map((point) => ({
@@ -162,7 +143,7 @@ export function BlePanel({
             0,
         );
         const maxLiveTemp = livePoints.reduce(
-            (max, point) => Math.max(max, point.y),
+            (max, point) => Math.max(max, point.y ?? max),
             0,
         );
         const maxTemp = Math.max(maxRecipeTemp, maxLiveTemp, 200);
@@ -185,8 +166,9 @@ export function BlePanel({
                     yAxisID: "temp",
                 },
                 {
-                    label: "Actual Bean Temp",
+                    label: "Temp below",
                     data: livePoints,
+                    spanGaps: false,
                     showLine: true,
                     fill: false,
                     borderColor: "rgba(196, 63, 34, 1)",
@@ -199,6 +181,7 @@ export function BlePanel({
                 {
                     label: "Machine Setpoint",
                     data: liveSetpointPoints,
+                    spanGaps: false,
                     showLine: true,
                     fill: false,
                     borderColor: "rgba(217, 147, 29, 1)",
@@ -534,6 +517,13 @@ export function BlePanel({
                 )}
 
                 {telemetrySample && (
+                    <TemperatureDisplay
+                        connected={connected}
+                        running={telemetryRunning}
+                        sample={telemetrySample}
+                    />
+                )}
+                {connected && telemetrySample && (
                     <Box
                         sx={{
                             display: "grid",
@@ -547,30 +537,6 @@ export function BlePanel({
                         <MetricCard
                             label="Roast Time"
                             value={`${telemetrySample.roastTimeSeconds.toFixed(1)}s`}
-                        />
-                        <MetricCard
-                            label="Bean Temp"
-                            value={`${telemetrySample.beanTempC.toFixed(1)}C`}
-                        />
-                        <MetricCard
-                            label="Setpoint"
-                            value={`${telemetrySample.setpointC.toFixed(1)}C`}
-                        />
-                        <MetricCard
-                            label="Delta vs Recipe"
-                            value={
-                                currentRecipeDeltaC === null
-                                    ? "..."
-                                    : formatSignedCelsius(currentRecipeDeltaC)
-                            }
-                        />
-                        <MetricCard
-                            label="Delta vs Setpoint"
-                            value={
-                                currentSetpointDeltaC === null
-                                    ? "..."
-                                    : formatSignedCelsius(currentSetpointDeltaC)
-                            }
                         />
                         <MetricCard
                             label="Airflow Actual"
@@ -628,7 +594,7 @@ export function BlePanel({
                                         dashed
                                     />
                                     <LegendChip
-                                        label="Bean Temp"
+                                        label="Temp below"
                                         color="rgba(196, 63, 34, 1)"
                                     />
                                     <LegendChip
@@ -691,6 +657,7 @@ export function BlePanel({
                     </Box>
                 )}
 
+                <DiagnosticsPanel log={diagnostics} />
                 <Accordion
                     sx={{ mt: 1 }}
                     defaultExpanded={false}
@@ -807,31 +774,6 @@ function LegendChip({
     );
 }
 
-function formatSignedCelsius(value: number): string {
-    const sign = value > 0 ? "+" : "";
-    return `${sign}${value.toFixed(1)} C`;
-}
-
-function interpolateRecipeTempC(
-    points: Array<{ timeSeconds: number; tempC: number }>,
-    timeSeconds: number,
-): number | null {
-    if (!points.length) return null;
-    if (timeSeconds <= points[0].timeSeconds) return points[0].tempC;
-
-    for (let index = 1; index < points.length; index += 1) {
-        const previous = points[index - 1];
-        const current = points[index];
-        if (timeSeconds > current.timeSeconds) continue;
-        const span = current.timeSeconds - previous.timeSeconds;
-        if (span <= 0) return current.tempC;
-        const progress = (timeSeconds - previous.timeSeconds) / span;
-        return previous.tempC + (current.tempC - previous.tempC) * progress;
-    }
-
-    return points[points.length - 1].tempC;
-}
-
 function clamp(value: number, min: number, max: number): number {
     return Math.min(Math.max(value, min), max);
 }
@@ -840,7 +782,7 @@ function rawAirflowToPercent(raw: number): number {
     return clamp((raw / MAX_AIRFLOW_RAW) * 100, 0, 100);
 }
 
-function estimateMeasuredFanPercent(sample: RoastTelemetrySample): number {
+function estimateMeasuredFanPercent(sample: LiveSample): number {
     const targetPercent = rawAirflowToPercent(sample.fanRaw);
     if (sample.fanRpmSetpoint <= 0 || targetPercent <= 0) {
         return 0;

@@ -26,6 +26,7 @@ interface OpenInAppDialogProps {
     bleBusy: boolean;
     bleDeviceName: string;
     bleError: string | null;
+    transferNote: string;
     bleLastResponse: string;
     onBleConnect: () => void;
     onBleSendProfile: () => void;
@@ -82,6 +83,7 @@ export function OpenInAppDialog({
     bleBusy,
     bleDeviceName,
     bleError,
+    transferNote,
     bleLastResponse,
     onBleConnect,
     onBleSendProfile,
@@ -168,6 +170,9 @@ export function OpenInAppDialog({
                                         </Button>
                                     </Box>
 
+                                    {transferNote && (
+                                        <Alert severity="info">{transferNote}</Alert>
+                                    )}
                                     {bleLastResponse && bleConnected && (
                                         <Accordion disableGutters elevation={0}>
                                             <AccordionSummary

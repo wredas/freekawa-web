@@ -1,3 +1,5 @@
+import { Diagnostics, sendAndRead } from "./ble/diagnostics";
+import { readSample, type LiveSample } from "./ble/temperature";
 import { useEffect, useReducer, useRef, useState } from "react";
 import protobuf from "protobufjs";
 import Badge from "@mui/material/Badge";
@@ -58,10 +60,8 @@ import { ProfileEditor } from "./components/sections/ProfileEditor";
 import { BLE_DIRECT_SEND_ENABLED } from "./ble/constants";
 import {
     IkawaClient,
-    normalizeTelemetrySample,
     type AppProfileLike,
     type DeviceRoastProfileLike,
-    type RoastTelemetrySample,
     mapDeviceProfileToAppProfile,
     mapProfileToDeviceProfile,
 } from "@freekawa/ikawa-home-protocol";
@@ -384,6 +384,8 @@ export default function App({
     const [bleDeviceName, setBleDeviceName] = useState("");
     const [bleMtu, setBleMtu] = useState<number | null>(null);
     const [bleError, setBleError] = useState<string | null>(null);
+    const [diagnostics] = useState(() => new Diagnostics());
+    const [transferNote, setTransferNote] = useState("");
     const [bleLastResponse, setBleLastResponse] = useState("");
     const [bleProfileSchema, setBleProfileSchema] = useState(1);
     const [bleLoadedProfile, setBleLoadedProfile] =
@@ -394,9 +396,9 @@ export default function App({
         null,
     );
     const [bleTelemetrySample, setBleTelemetrySample] =
-        useState<RoastTelemetrySample | null>(null);
+        useState<LiveSample | null>(null);
     const [bleTelemetryHistory, setBleTelemetryHistory] = useState<
-        RoastTelemetrySample[]
+        LiveSample[]
     >([]);
     const [activeTab, setActiveTab] = useState<"editor" | "roaster">("editor");
 
@@ -471,7 +473,7 @@ export default function App({
                 if (
                     shouldResumeTelemetry &&
                     bleTelemetryIntervalRef.current === null &&
-                    bleConnected
+                    ikawaClientRef.current?.isConnected()
                 ) {
                     startTelemetryInterval();
                 }
@@ -521,6 +523,9 @@ export default function App({
         const client = new IkawaClient(new IkawaBleTransport());
         ikawaClientRef.current = client;
         bleDisconnectCleanupRef.current = client.onDisconnect(() => {
+            diagnostics.mark("disconnected");
+            diagnostics.setCurve();
+            setTransferNote("");
             setBleConnected(false);
             setBleMtu(null);
             setBleLoadedProfile(null);
@@ -1679,13 +1684,18 @@ export default function App({
         if (!client) return;
         await queueBleCommand({
             task: async () => {
-            const device = await client.requestDevice();
-            const transportState = await client.connect(device);
+            const device = await diagnostics.track("picker", () => client.requestDevice());
+            const transportState = await diagnostics.track("connect", () => client.connect(device));
+            diagnostics.setCurve();
+            setBleLoadedProfile(null);
+            setTransferNote("");
+            setBleProfileSchema(1);
+            setBleTelemetrySample(null);
             setBleConnected(true);
             setBleDeviceName(transportState.deviceName || "IKAWA");
             setBleMtu(transportState.mtu);
             try {
-                const response = await client.getProfile();
+                const response = await diagnostics.track("initialProfile", () => client.getProfile());
                 const deviceProfile = response.respProfileGet as
                     | { profile?: Record<string, unknown> }
                     | undefined;
@@ -1695,6 +1705,7 @@ export default function App({
                             deviceProfile.profile as DeviceRoastProfileLike,
                         ),
                     );
+                    diagnostics.setCurve(deviceProfile.profile as DeviceRoastProfileLike);
                     setBleLoadedProfile(mapped);
                     setBleLastResponse(
                         JSON.stringify(
@@ -1721,9 +1732,12 @@ export default function App({
         stopTelemetryInterval();
         await queueBleCommand({
             task: async () => {
-            await client.disconnect();
+            await diagnostics.track("disconnect", () => client.disconnect());
             setBleConnected(false);
             setBleMtu(null);
+            setBleLoadedProfile(null);
+            diagnostics.setCurve();
+            setTransferNote("");
             setBleLastResponse("Disconnected.");
             },
         });
@@ -1733,10 +1747,10 @@ export default function App({
         if (!client) return;
         await queueBleCommand({
             task: async () => {
-            const bootloader = await client.getBootloaderVersion();
-            const machineType = await client.getMachineType();
-            const machineId = await client.getMachineId();
-            const support = await client.getSupportInfo();
+            const bootloader = await diagnostics.track("getBootloaderVersion", () => client.getBootloaderVersion());
+            const machineType = await diagnostics.track("getMachineType", () => client.getMachineType());
+            const machineId = await diagnostics.track("getMachineId", () => client.getMachineId());
+            const support = await diagnostics.track("getSupportInfo", () => client.getSupportInfo());
             const supportInfo = support.respMachPropGetSupportInfo as
                 | { profileSchema?: number | string }
                 | undefined;
@@ -1764,7 +1778,7 @@ export default function App({
         if (!client) return;
         await queueBleCommand({
             task: async () => {
-            const response = await client.getProfile();
+            const response = await diagnostics.track("getProfile", () => client.getProfile());
             const deviceProfile = response.respProfileGet as
                 | { profile?: Record<string, unknown> }
                 | undefined;
@@ -1776,6 +1790,7 @@ export default function App({
                     deviceProfile.profile as DeviceRoastProfileLike,
                 ),
             );
+            diagnostics.setCurve(deviceProfile.profile as DeviceRoastProfileLike);
             setBleLoadedProfile(mapped);
             setBleLastResponse(
                 JSON.stringify(
@@ -1812,40 +1827,40 @@ export default function App({
         await queueBleCommand({
             pauseTelemetry: true,
             task: async () => {
-            const support = await client.getSupportInfo();
-            const supportInfo = support.respMachPropGetSupportInfo as
-                | { profileSchema?: number | string }
-                | undefined;
-            const reportedSchema = Number(supportInfo?.profileSchema);
-            const activeSchema =
-                Number.isFinite(reportedSchema) && reportedSchema > 0
-                    ? reportedSchema
-                    : bleProfileSchema;
-            if (activeSchema !== bleProfileSchema) {
-                setBleProfileSchema(activeSchema);
-            }
-            const mapped = mapProfileToDeviceProfile(
-                toAppProfile(profile as IkawaProfile),
-                { schema: activeSchema },
-            );
-            const response = await client.setProfile(mapped);
-            setBleLoadedProfile({
-                ...(profile as IkawaProfile),
-                curve_points: [...((profile as IkawaProfile).curve_points || [])],
-                annotations: [...((profile as IkawaProfile).annotations || [])],
-                meta_points: [...((profile as IkawaProfile).meta_points || [])],
-                metadata: { ...(((profile as IkawaProfile).metadata || {}) as Record<string, unknown>) },
-            } as IkawaProfile);
-            setBleLastResponse(
-                JSON.stringify(
-                    {
-                        sentProfile: mapped,
-                        response,
-                    },
-                    null,
-                    2,
-                ),
-            );
+                setTransferNote("");
+                const support = await diagnostics.track("getSupportInfo", () => client.getSupportInfo());
+                const supportInfo = support.respMachPropGetSupportInfo as
+                    | { profileSchema?: number | string }
+                    | undefined;
+                const reportedSchema = Number(supportInfo?.profileSchema);
+                const activeSchema =
+                    Number.isFinite(reportedSchema) && reportedSchema > 0
+                        ? reportedSchema
+                        : bleProfileSchema;
+                if (activeSchema !== bleProfileSchema) {
+                    setBleProfileSchema(activeSchema);
+                }
+                const mapped = mapProfileToDeviceProfile(
+                    toAppProfile(profile as IkawaProfile),
+                    { schema: activeSchema },
+                );
+                setBleLoadedProfile(null);
+                setBleLastResponse("");
+                setTransferNote("Sending profile and checking readback…");
+                try {
+                    const {response, profile: stored, differences} = await sendAndRead(client, mapped, diagnostics);
+                    setBleLastResponse(JSON.stringify({response, differences}, null, 2));
+                    if (!differences.length) {
+                        setBleLoadedProfile(fromAppProfile(mapDeviceProfileToAppProfile(stored)));
+                    }
+                    const reply = response.resp ?? "unknown";
+                    setTransferNote(differences.length
+                        ? `Last send · Reply: ${reply}. Readback differs or lacks fields: ${differences.join(", ")}. Check Profile before use.`
+                        : `Last send · Reply: ${reply}. Readback matches the sent settings.`);
+                } catch (error) {
+                    setTransferNote("Last send · Profile not confirmed. Read Profile before sending again.");
+                    throw error;
+                }
             },
         });
     };
@@ -1854,8 +1869,8 @@ export default function App({
         if (!client) return;
         await queueBleCommand({
             task: async () => {
-            const status = await client.getStatus();
-            const errorStatus = await client.getErrorStatus();
+            const status = await diagnostics.track("getStatus", () => client.getStatus());
+            const errorStatus = await diagnostics.track("getErrorStatus", () => client.getErrorStatus());
             setBleLastResponse(
                 JSON.stringify(
                     {
@@ -1884,8 +1899,8 @@ export default function App({
             clearError: false,
             task: async () => {
                 try {
-                    const status = await client.getStatus({ timeoutMs: 1500 });
-                    const sample = normalizeTelemetrySample(
+                    const status = await diagnostics.track("poll", () => client.getStatus({ timeoutMs: 1500 }));
+                    const sample = readSample(
                         status.respMachStatusGetAll as
                             | Record<string, number | string>
                             | undefined,
@@ -1910,10 +1925,12 @@ export default function App({
         if (bleTelemetryIntervalRef.current !== null) {
             return;
         }
+        diagnostics.mark("start");
         await handleBleTelemetryTick();
-        startTelemetryInterval();
+        if (ikawaClientRef.current?.isConnected()) startTelemetryInterval();
     };
     const handleBleStopTelemetry = () => {
+        diagnostics.mark("stop");
         stopTelemetryInterval();
     };
 
@@ -1960,6 +1977,7 @@ export default function App({
                     deviceName={bleDeviceName}
                     mtu={bleMtu}
                     error={bleError}
+                    diagnostics={diagnostics}
                     lastResponse={bleLastResponse}
                     onConnect={handleBleConnect}
                     onDisconnect={handleBleDisconnect}
@@ -2089,6 +2107,7 @@ export default function App({
                 bleBusy={bleBusy}
                 bleDeviceName={bleDeviceName}
                 bleError={bleError}
+                transferNote={transferNote}
                 bleLastResponse={bleLastResponse}
                 onBleConnect={handleBleConnect}
                 onBleSendProfile={handleBleSendProfile}

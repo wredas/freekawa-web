@@ -27,7 +27,7 @@ Offline diagnostics now capture profile replies, readbacks and live temperature 
 
 ### Medium priority
 
-- [ ] **Separate live sessions.** Disconnect leaves the last sample and history in memory. Show sample age and stale or disconnected status. Test reconnecting during a roast and starting another batch. Keep earlier data available without mixing sessions.
+- [ ] **Separate live sessions.** Diagnostics v2 links session IDs to editor snapshots and readback evidence. The rolling chart resets on new sessions. Verify clock resets, cooling, reconnects and repeated batches on hardware before treating Live segments as physical roasts.
 - [ ] **Unify recipe validation.** An offline test showed that a missing cooldown point passes editor validation but fails device mapping. Show the reason before Send. Share required checks while preserving format-specific rules. Test missing points and time limits, including the 720 s boundary.
 - [ ] **Prevent stale share links.** If encoding an edited recipe fails, block copying or opening the old link as the current draft. Test failure followed by successful re-encoding.
 - [ ] **Check monitoring restart races.** Simulate Stop or disconnect during the first status request and during a command that pauses polling. A late completion must not restart monitoring. An intentional restart should create only one polling loop.

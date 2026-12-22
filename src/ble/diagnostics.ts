@@ -1,3 +1,4 @@
+import { SessionLog, type EditorSnapshot } from "./sessions.ts";
 import type { DeviceRoastProfile, DeviceRoastProfileLike, IkawaClient, RawStatusPayload } from "@freekawa/ikawa-home-protocol";
 import { readSample, delta } from "./temperature.ts";
 
@@ -6,7 +7,9 @@ type Operation = "picker" | "connect" | "disconnect" | "initialProfile" | "getPr
     | "setProfile" | "readback" | "getSupportInfo" | "getBootloaderVersion"
     | "getMachineType" | "getMachineId" | "getErrorStatus" | "getStatus" | "poll";
 type Event = {
-    operation: Operation | "disconnected" | "start" | "stop" | "comparison";
+    sessionId?: string;
+    transferId?: string;
+    operation: Operation | "manual-batch" | "disconnected" | "start" | "stop" | "comparison";
     at: string;
     connection: number;
     durationMs?: number;
@@ -31,7 +34,7 @@ function profileFrom(reply: Reply) {
 }
 
 // Select protocol fields explicitly. Never serialize devices, identities,
-// profile names, tokens, arbitrary exception messages or raw frame previews.
+// tokens, arbitrary exception messages or raw frame previews.
 function details(operation: Operation, reply: Reply, recipeC: number | null): Reply {
     const {seq, resp} = reply;
     if (operation === "connect") return {mtu: reply.mtu};
@@ -67,6 +70,9 @@ function details(operation: Operation, reply: Reply, recipeC: number | null): Re
 }
 
 export class Diagnostics {
+    private sessions = new SessionLog();
+    get sessionId() { return this.sessions.currentId; }
+
     private events: Event[] = [];
     private dropped = 0;
     private connection = 0;
@@ -100,19 +106,36 @@ export class Diagnostics {
 
     mark(operation: Event["operation"], data?: Reply) {
         if (operation === "picker") this.connection++;
+        if (operation === "picker" || operation === "disconnected" || operation === "disconnect") {
+            this.sessions.reset(operation);
+            this.curve = undefined;
+        }
+        if (operation === "start" || operation === "stop" || operation === "manual-batch") {
+            this.sessions.split(operation);
+        }
         const event: Event = {operation, connection: this.connection, at: new Date().toISOString(), details: data};
+        if (operation === "poll") this.sessions.attach(event);
+        if (operation === "setProfile" || operation === "readback" || operation === "comparison") {
+            event.transferId = this.sessions.transferId;
+        }
         if (this.events.length >= this.limit) {
             this.events.shift();
             this.dropped++;
         }
         this.events.push(event);
-        this.usage = this.getUsage();
-        this.listeners.forEach(listener => listener());
+        this.publishUsage();
         return event;
     }
 
-    async track<T>(operation: Operation, call: () => Promise<T>, sent?: DeviceRoastProfile) {
-        const event = this.mark(operation, sent ? {sent: profileValues(sent)} : {});
+    private publishUsage() {
+        this.usage = this.getUsage();
+        this.listeners.forEach(listener => listener());
+    }
+
+    async track<T>(operation: Operation, call: () => Promise<T>, sent?: DeviceRoastProfile, editor?: EditorSnapshot) {
+        const settings = profileValues(sent);
+        if (sent) this.sessions.sending(settings, editor);
+        const event = this.mark(operation, sent ? {sent: settings, editor} : {});
         event.outcome = "pending";
         const start = performance.now();
         let reply: T;
@@ -131,6 +154,11 @@ export class Diagnostics {
         try {
             const response = (reply ?? {}) as Reply;
             const raw = response.respMachStatusGetAll as RawStatusPayload | undefined;
+            if (operation === "poll") {
+                const before = event.sessionId;
+                this.sessions.received(event, raw?.time);
+                if (event.sessionId !== before) this.publishUsage();
+            }
             const recipeC = raw && Number.isFinite(raw.time) ? this.recipeAt(Number(raw.time)) : null;
             Object.assign(event.details!, details(operation, response, recipeC));
         } catch {
@@ -142,7 +170,9 @@ export class Diagnostics {
 
     private curve?: {time: number; temp: number}[];
 
-    setCurve(profile?: DeviceRoastProfileLike) {
+    setCurve(profile?: DeviceRoastProfileLike, differences?: string[]) {
+        if (profile) this.sessions.read(profileValues(profile), profile.name, differences);
+        else this.sessions.reset("no-profile");
         this.curve = profile?.tempPoints?.map(({time, temp}) => ({time, temp}));
     }
 
@@ -162,6 +192,7 @@ export class Diagnostics {
         // A requested disconnect can also fire the transport callback.
         const disconnected = new Set<number>();
         let previous: number | undefined;
+        let lastSession: string | undefined;
         let longestSampleGapMs: number | null = null;
         for (const event of this.events) {
             if (event.operation === "disconnected" ||
@@ -169,6 +200,10 @@ export class Diagnostics {
                 disconnected.add(event.connection);
             }
             if (["picker", "disconnected", "start", "stop"].includes(event.operation)) previous = undefined;
+            if (event.operation === "poll" && event.sessionId !== lastSession) {
+                previous = undefined;
+                lastSession = event.sessionId;
+            }
             if (event.operation !== "poll" || !event.receivedAt || !event.details?.raw) continue;
             const current = Date.parse(event.receivedAt);
             if (previous !== undefined) longestSampleGapMs = Math.max(longestSampleGapMs ?? 0, current - previous);
@@ -180,7 +215,10 @@ export class Diagnostics {
         const count = (state: string) => replies.filter(e => e.details?.temperature === state).length;
         return {
             webBluetoothAvailable: typeof navigator !== "undefined" && "bluetooth" in navigator,
-            format: "freekawa-diagnostics-v1", exportedAt: new Date().toISOString(),
+            format: "freekawa-diagnostics-v2",
+            sessions: this.sessions.summarize(this.events),
+            sessionNote: "Live segments inferred from controls, profile changes and clock resets. Readbacks describe observed settings, not proof of the active roast.",
+            exportedAt: new Date().toISOString(),
             droppedEvents: this.dropped,
             units: "Device time and temperature in tenths of seconds and tenths of °C. Fan power in device units.",
             summary: {
@@ -204,9 +242,9 @@ export class Diagnostics {
 // Only called by the explicit Send action. A matching curve is evidence of
 // current device contents, not proof that this write caused those contents.
 export async function sendAndRead(client: Pick<IkawaClient, "setProfile" | "getProfile" | "isConnected">,
-    sent: DeviceRoastProfile, log: Diagnostics) {
+    sent: DeviceRoastProfile, log: Diagnostics, editor?: EditorSnapshot) {
     log.setCurve();
-    const response = await log.track("setProfile", () => client.setProfile(sent), sent);
+    const response = await log.track("setProfile", () => client.setProfile(sent), sent, editor);
     if (!client.isConnected()) throw new Error("Disconnected before profile readback.");
     const readback = await log.track("readback", () => client.getProfile());
     const profile = profileFrom(readback);
@@ -216,6 +254,6 @@ export async function sendAndRead(client: Pick<IkawaClient, "setProfile" | "getP
     const differences = (Object.keys(expected) as (keyof typeof expected)[]).filter(key =>
         JSON.stringify(expected[key]) !== JSON.stringify(actual[key]));
     log.mark("comparison", {differences, matches: differences.length === 0});
-    log.setCurve(profile);
+    log.setCurve(profile, differences);
     return {response, profile, differences};
 }

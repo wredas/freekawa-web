@@ -1,3 +1,4 @@
+import { editorSnapshot } from "./ble/sessions";
 import { Diagnostics, sendAndRead } from "./ble/diagnostics";
 import { readSample, type LiveSample } from "./ble/temperature";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -365,6 +366,7 @@ export default function App() {
     const ikawaClientRef = useRef<IkawaClient | null>(null);
     const bleDisconnectCleanupRef = useRef<(() => void) | null>(null);
     const bleTelemetryIntervalRef = useRef<number | null>(null);
+    const chartSession = useRef<string | undefined>(undefined);
     const bleTelemetryBusyRef = useRef(false);
     const bleCommandQueueRef = useRef<Promise<void>>(Promise.resolve());
     const bleCommandActiveRef = useRef(false);
@@ -1683,6 +1685,7 @@ export default function App() {
             setBleLoadedProfile(null);
             setTransferNote("");
             setBleProfileSchema(1);
+            setBleTelemetryHistory([]);
             setBleTelemetrySample(null);
             setBleConnected(true);
             setBleDeviceName(transportState.deviceName || "IKAWA");
@@ -1817,6 +1820,7 @@ export default function App() {
     const handleBleSendProfile = async () => {
         const client = ikawaClientRef.current;
         if (!client || !profile) return;
+        const editor = editorSnapshot(profile as IkawaProfile, tempUnit, snapEnabled);
         await queueBleCommand({
             pauseTelemetry: true,
             task: async () => {
@@ -1841,7 +1845,7 @@ export default function App() {
                 setBleLastResponse("");
                 setTransferNote("Sending profile and checking readback…");
                 try {
-                    const {response, profile: stored, differences} = await sendAndRead(client, mapped, diagnostics);
+                    const {response, profile: stored, differences} = await sendAndRead(client, mapped, diagnostics, editor);
                     setBleLastResponse(JSON.stringify({response, differences}, null, 2));
                     if (!differences.length) {
                         setBleLoadedProfile(fromAppProfile(mapDeviceProfileToAppProfile(stored)));
@@ -1900,6 +1904,11 @@ export default function App() {
                     );
                     if (!sample) {
                         throw new Error("Roaster returned no status payload");
+                    }
+                    if (!client.isConnected() || !diagnostics.sessionId) return;
+                    if (chartSession.current !== diagnostics.sessionId) {
+                        chartSession.current = diagnostics.sessionId;
+                        setBleTelemetryHistory([]);
                     }
                     setBleTelemetrySample(sample);
                     setBleTelemetryHistory((prev) => [...prev.slice(-119), sample]);

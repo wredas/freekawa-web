@@ -655,7 +655,7 @@ export function BlePanel({
                     </Box>
                 )}
 
-                <DiagnosticsPanel log={diagnostics} />
+                <DiagnosticsPanel log={diagnostics} running={telemetryRunning} />
                 <Accordion
                     sx={{ mt: 1 }}
                     defaultExpanded={false}

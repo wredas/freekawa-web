@@ -124,3 +124,26 @@ test("preserve distinct sensor channels without assuming which drives regulation
     assert.equal(details.setpointMinusLinearRecipeC, 0.5);
     assert.ok(!("deviationC" in details));
 });
+
+test("usage counts one event per request and tracks rollover without clearing on export", async () => {
+    const log = new Diagnostics(2);
+    const updates = [];
+    const unsubscribe = log.subscribe(() => updates.push(log.getSnapshot()));
+    assert.equal(log.getSnapshot().count, 0);
+    assert.equal(log.getSnapshot().oldest, undefined);
+    const request = log.track("poll", async () => ({respMachStatusGetAll: {tempBelow: 0}}));
+    const pending = log.getSnapshot();
+    await request;
+    assert.equal(pending.count, 1);
+    assert.equal(log.getSnapshot(), pending);
+    const second = log.mark("stop");
+    assert.equal(log.getSnapshot().dropped, 0);
+    const third = log.mark("start");
+    const usage = log.getSnapshot();
+    assert.deepEqual(usage, {count: 2, capacity: 2, dropped: 1, oldest: second.at, latest: third.at});
+    assert.equal(log.report().events.length, usage.count);
+    assert.equal(log.getSnapshot(), usage);
+    unsubscribe();
+    log.mark("stop");
+    assert.equal(updates.length, 3);
+});

@@ -70,10 +70,32 @@ export class Diagnostics {
     private events: Event[] = [];
     private dropped = 0;
     private connection = 0;
-    private limit: number;
+    private readonly limit: number;
+
+    private listeners = new Set<() => void>();
+
+    subscribe = (listener: () => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    // Stable between events, including when an in-flight request completes.
+    private usage: ReturnType<Diagnostics["getUsage"]>;
+    getSnapshot = () => this.usage;
+
+    private getUsage() {
+        return {
+            count: this.events.length,
+            capacity: this.limit,
+            dropped: this.dropped,
+            oldest: this.events[0]?.at,
+            latest: this.events[this.events.length - 1]?.at,
+        };
+    }
 
     constructor(limit = 12000) {
         this.limit = limit;
+        this.usage = this.getUsage();
     }
 
     mark(operation: Event["operation"], data?: Reply) {
@@ -84,6 +106,8 @@ export class Diagnostics {
             this.dropped++;
         }
         this.events.push(event);
+        this.usage = this.getUsage();
+        this.listeners.forEach(listener => listener());
         return event;
     }
 

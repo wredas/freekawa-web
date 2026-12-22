@@ -20,8 +20,10 @@ Start each fix with a failing offline test where possible. The observations belo
 
 ### High priority
 
-- [ ] **Verify profile transfers.** The current handler treats a resolved write as a loaded profile. Test the reply and profile readback separately. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
-- [ ] **Preserve missing measurements.** An offline test showed that missing temperature and a real zero both become zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
+Offline diagnostics now capture profile replies, readbacks and live temperature gaps. See [local diagnostics](docs/offline-testing.md#local-diagnostics). Hardware reply semantics, other missing sensor fields and full session separation remain open.
+
+- [ ] **Verify profile transfers.** The handler now records the reply and compares a separate readback. Validate this on hardware. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
+- [ ] **Preserve missing measurements.** The live readout now preserves missing bean temperatures and setpoints separately from zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
 
 ### Medium priority
 

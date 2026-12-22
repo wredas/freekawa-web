@@ -1,3 +1,5 @@
+import type { Diagnostics } from "../../ble/diagnostics";
+import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import BluetoothIcon from "@mui/icons-material/Bluetooth";
 import BluetoothDisabledIcon from "@mui/icons-material/BluetoothDisabled";
 import InfoIcon from "@mui/icons-material/Info";
@@ -33,6 +35,7 @@ interface BlePanelProps {
     deviceName: string;
     mtu: number | null;
     error: string | null;
+    diagnostics: Diagnostics;
     lastResponse: string;
     onConnect: () => void;
     onDisconnect: () => void;
@@ -66,6 +69,7 @@ export function BlePanel({
     busy,
     deviceName,
     error,
+    diagnostics,
     lastResponse,
     onConnect,
     onDisconnect,
@@ -99,14 +103,6 @@ export function BlePanel({
     const cardBorder = `1px solid ${alpha(theme.palette.divider, isDark ? 0.5 : 0.7)}`;
 
     const [showAirflowOverlay, setShowAirflowOverlay] = useState(false);
-    const recipePointsC = useMemo(
-        () =>
-            profileCurvePoints.map((point) => ({
-                timeSeconds: point.x / 10,
-                tempC: point.y / 10,
-            })),
-        [profileCurvePoints],
-    );
     const recipeFanPointsPct = useMemo(
         () =>
             profileFanPoints.map((point) => ({
@@ -115,14 +111,6 @@ export function BlePanel({
             })),
         [profileFanPoints],
     );
-
-    const currentRecipeTargetC = useMemo(() => {
-        if (!telemetrySample || recipePointsC.length < 2) return null;
-        return interpolateRecipeTempC(
-            recipePointsC,
-            telemetrySample.roastTimeSeconds,
-        );
-    }, [recipePointsC, telemetrySample]);
 
     const recipeTrackingChartData = useMemo(() => {
         const recipePoints = profileCurvePoints.map((point) => ({
@@ -533,7 +521,6 @@ export function BlePanel({
                         connected={connected}
                         running={telemetryRunning}
                         sample={telemetrySample}
-                        recipeC={currentRecipeTargetC}
                     />
                 )}
                 {connected && telemetrySample && (
@@ -670,6 +657,7 @@ export function BlePanel({
                     </Box>
                 )}
 
+                <DiagnosticsPanel log={diagnostics} />
                 <Accordion
                     sx={{ mt: 1 }}
                     defaultExpanded={false}
@@ -784,26 +772,6 @@ function LegendChip({
             </Typography>
         </Box>
     );
-}
-
-function interpolateRecipeTempC(
-    points: Array<{ timeSeconds: number; tempC: number }>,
-    timeSeconds: number,
-): number | null {
-    if (!points.length) return null;
-    if (timeSeconds <= points[0].timeSeconds) return points[0].tempC;
-
-    for (let index = 1; index < points.length; index += 1) {
-        const previous = points[index - 1];
-        const current = points[index];
-        if (timeSeconds > current.timeSeconds) continue;
-        const span = current.timeSeconds - previous.timeSeconds;
-        if (span <= 0) return current.tempC;
-        const progress = (timeSeconds - previous.timeSeconds) / span;
-        return previous.tempC + (current.tempC - previous.tempC) * progress;
-    }
-
-    return points[points.length - 1].tempC;
 }
 
 function clamp(value: number, min: number, max: number): number {

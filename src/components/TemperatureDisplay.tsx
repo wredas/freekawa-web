@@ -7,7 +7,6 @@ type Props = {
     sample: Pick<LiveSample, "capturedAt" | "beanTempC" | "setpointC">;
     connected: boolean;
     running: boolean;
-    recipeC: number | null;
 };
 
 function format(value: number | null, signed = false) {
@@ -15,7 +14,7 @@ function format(value: number | null, signed = false) {
     return (signed && value > 0 ? "+" : "") + value.toFixed(1);
 }
 
-export function TemperatureDisplay({ sample, connected, running, recipeC }: Props) {
+export function TemperatureDisplay({ sample, connected, running }: Props) {
     const [, refresh] = useState(0);
     useEffect(() => {
         if (!connected || !running) return;
@@ -29,14 +28,13 @@ export function TemperatureDisplay({ sample, connected, running, recipeC }: Prop
     return (
         <section className="fk-temp" aria-label="Temperature in degrees Celsius">
             <header>
-                <span>Bean temperature</span>
+                <span>Actual</span>
                 <span role="status" className={status === "Live" ? "fk-live" : ""}>{status}</span>
             </header>
             <div className="fk-value">{format(actual)}<small> °C</small></div>
             <dl>
-                <div><dt>Setpoint</dt><dd>{format(target)}</dd></div>
-                <div><dt>Δ Setpoint</dt><dd>{format(delta(actual, target), true)}</dd></div>
-                <div><dt>Δ Recipe</dt><dd>{format(delta(actual, recipeC), true)}</dd></div>
+                <div><dt>Target</dt><dd>{format(target)}</dd></div>
+                <div><dt>Deviation</dt><dd>{format(delta(actual, target), true)}</dd></div>
             </dl>
         </section>
     );

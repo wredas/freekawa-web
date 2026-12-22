@@ -41,11 +41,29 @@ export function AppHeader({
                     href="/"
                     sx={{
                         flexGrow: 1,
+                        display: "flex",
+                        flexDirection: { xs: "column", sm: "row" },
+                        alignItems: { xs: "flex-start", sm: "center" },
+                        gap: { xs: 0.25, sm: 1.75 },
+                        lineHeight: 1.25,
                         color: "inherit",
                         textDecoration: "none",
                     }}
                 >
-                    freeKAWA | Home
+                    <span>freeKAWA | Home</span>
+                    <Typography
+                        component="span"
+                        sx={{
+                            fontFamily: '"DM Mono", monospace',
+                            fontSize: "0.75rem",
+                            lineHeight: 1.25,
+                            letterSpacing: "0.24em",
+                            borderLeft: { sm: "1px solid rgba(255,255,255,0.5)" },
+                            pl: { sm: 1.75 },
+                        }}
+                    >
+                        WREDAS
+                    </Typography>
                 </Typography>
                 <Tooltip
                     title={

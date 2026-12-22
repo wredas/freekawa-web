@@ -1,0 +1,44 @@
+.fk-temp {
+    font: 400 1rem/1.3 "DM Mono", monospace;
+    background: #202321;
+    color: #faf9ef;
+    border: 6px solid #c6c7c2;
+    border-radius: 14px;
+    box-shadow: inset 0 2px 4px #0008, 0 1px 0 #888b85;
+    padding: 16px 18px;
+    container-type: inline-size;
+}
+.fk-temp header, .fk-temp dt {
+    color: #c2c7bf;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .035em;
+}
+.fk-temp header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.fk-temp [role=status] { color: #ffd285; }
+.fk-temp .fk-live[role=status] { color: #ff8954; }
+.fk-live::before { content: "● "; }
+.fk-temp .fk-value {
+    font-size: clamp(2.5rem, 19cqi, 4rem);
+    line-height: 1.1;
+    margin: 10px 0 16px;
+}
+.fk-value small { font-size: .48em; color: #c2c7bf; }
+.fk-temp dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+    gap: 10px 6px;
+    padding-top: 12px;
+    border-top: 1px solid #494e48;
+    margin: 0;
+}
+.fk-temp dd { margin: 4px 0 0; font-size: 1.125rem; }
+@container (max-width: 16rem) {
+    .fk-temp dl { grid-template-columns: 1fr; }
+    .fk-temp dl div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+}

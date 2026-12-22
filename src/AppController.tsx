@@ -1,3 +1,4 @@
+import { readSample, type LiveSample } from "./ble/temperature";
 import { useEffect, useReducer, useRef, useState } from "react";
 import protobuf from "protobufjs";
 import Badge from "@mui/material/Badge";
@@ -58,10 +59,8 @@ import { ProfileEditor } from "./components/sections/ProfileEditor";
 import { BLE_DIRECT_SEND_ENABLED } from "./ble/constants";
 import {
     IkawaClient,
-    normalizeTelemetrySample,
     type AppProfileLike,
     type DeviceRoastProfileLike,
-    type RoastTelemetrySample,
     mapDeviceProfileToAppProfile,
     mapProfileToDeviceProfile,
 } from "@freekawa/ikawa-home-protocol";
@@ -394,9 +393,9 @@ export default function App({
         null,
     );
     const [bleTelemetrySample, setBleTelemetrySample] =
-        useState<RoastTelemetrySample | null>(null);
+        useState<LiveSample | null>(null);
     const [bleTelemetryHistory, setBleTelemetryHistory] = useState<
-        RoastTelemetrySample[]
+        LiveSample[]
     >([]);
     const [activeTab, setActiveTab] = useState<"editor" | "roaster">("editor");
 
@@ -1681,6 +1680,7 @@ export default function App({
             task: async () => {
             const device = await client.requestDevice();
             const transportState = await client.connect(device);
+            setBleTelemetrySample(null);
             setBleConnected(true);
             setBleDeviceName(transportState.deviceName || "IKAWA");
             setBleMtu(transportState.mtu);
@@ -1885,7 +1885,7 @@ export default function App({
             task: async () => {
                 try {
                     const status = await client.getStatus({ timeoutMs: 1500 });
-                    const sample = normalizeTelemetrySample(
+                    const sample = readSample(
                         status.respMachStatusGetAll as
                             | Record<string, number | string>
                             | undefined,

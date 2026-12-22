@@ -9,10 +9,7 @@ export function WelcomePanel() {
                 p: 2,
                 mb: 2,
                 backgroundColor: (theme) =>
-                    alpha(
-                        theme.palette.background.paper,
-                        theme.palette.mode === "dark" ? 0.78 : 0.88,
-                    ),
+                    alpha(theme.palette.background.paper, 0.88),
             }}
         >
             <Typography variant="h6" sx={{ mb: 1 }}>

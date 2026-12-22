@@ -316,14 +316,8 @@ export function ProfileEditor({
                             overflow: "auto",
                             p: 1,
                             borderRadius: 1,
-                            backgroundColor: (theme) =>
-                                theme.palette.mode === "dark"
-                                    ? "rgba(9, 13, 17, 0.94)"
-                                    : "rgba(18, 24, 28, 0.06)",
-                            color: (theme) =>
-                                theme.palette.mode === "dark"
-                                    ? "rgb(208, 239, 227)"
-                                    : theme.palette.text.primary,
+                            backgroundColor: "rgba(18, 24, 28, 0.06)",
+                            color: "text.primary",
                             fontFamily:
                                 '"SFMono-Regular", "Menlo", "Consolas", monospace',
                             fontSize: 12,

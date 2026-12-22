@@ -5,9 +5,6 @@ import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import MenuIcon from "@mui/icons-material/Menu";
-import DarkModeIcon from "@mui/icons-material/DarkMode";
-import LightModeIcon from "@mui/icons-material/LightMode";
-import Tooltip from "@mui/material/Tooltip";
 
 interface AppHeaderProps {
     menuAnchorEl: HTMLElement | null;
@@ -17,8 +14,6 @@ interface AppHeaderProps {
     onNewRecipe: () => void;
     onParseLink: () => void;
     parseEnabled: boolean;
-    themeMode: "light" | "dark";
-    onToggleTheme: () => void;
 }
 
 export function AppHeader({
@@ -29,8 +24,6 @@ export function AppHeader({
     onNewRecipe,
     onParseLink,
     parseEnabled,
-    themeMode,
-    onToggleTheme,
 }: AppHeaderProps) {
     return (
         <AppBar position="static">
@@ -65,18 +58,7 @@ export function AppHeader({
                         WREDAS
                     </Typography>
                 </Typography>
-                <Tooltip
-                    title={
-                        themeMode === "dark"
-                            ? "Switch to light mode"
-                            : "Switch to dark mode"
-                    }
-                >
-                    <IconButton color="inherit" onClick={onToggleTheme}>
-                        {themeMode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
-                    </IconButton>
-                </Tooltip>
-                <IconButton color="inherit" onClick={(e) => onOpenMenu(e.currentTarget)}>
+                <IconButton aria-label="Menu" color="inherit" onClick={(e) => onOpenMenu(e.currentTarget)}>
                     <MenuIcon />
                 </IconButton>
                 <Menu anchorEl={menuAnchorEl} open={menuOpen} onClose={onCloseMenu}>

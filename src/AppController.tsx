@@ -292,15 +292,7 @@ function fromAppProfile(profile: AppProfileLike): IkawaProfile {
 }
 
 
-interface AppControllerProps {
-    themeMode: "light" | "dark";
-    onToggleTheme: () => void;
-}
-
-export default function App({
-    themeMode,
-    onToggleTheme,
-}: AppControllerProps) {
+export default function App() {
     // snap settings
     const SNAP_TIME_STEP_SECONDS = 1; // 1 second
     const [state, dispatch] = useReducer(appReducer, initialAppState);
@@ -1944,8 +1936,6 @@ export default function App({
                 onNewRecipe={newProfile}
                 onParseLink={() => setParseOpen(true)}
                 parseEnabled={Boolean(messageType)}
-                themeMode={themeMode}
-                onToggleTheme={onToggleTheme}
             />
         <Container maxWidth="lg" sx={{ mt: 3, pb: 12 }}>
             <Tabs

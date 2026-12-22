@@ -8,7 +8,7 @@ Keep the workflows below accessible even if their layout changes. Start regressi
 
 | ID | Existing behavior to preserve | Acceptance check for Studio |
 | --- | --- | --- |
-| UI-01 | Welcome screen, New Recipe and Parse Ikawa Link, Editor and Roaster tabs, connection/activity badge, light and dark themes. | Switch tabs with an unfinished edit and return to it. Reload to check the saved theme. Do not assume recipe persistence. |
+| UI-01 | Welcome screen, New Recipe and Parse Ikawa Link, Editor and Roaster tabs, connection/activity badge, one light theme for the app and Studio. | Switch tabs with an unfinished edit and return to it. Check that the app stays light with a dark system preference and a previously saved dark theme. Do not assume recipe persistence. |
 | NEW-01 | The picker selects among 60 bundled templates by process, filter/espresso, roast degree and development time. | Check all 2 × 2 × 5 × 3 combinations against the template IDs and ensure a missing selection cannot create a recipe. |
 | NEW-02 | Creation decodes the template, assigns a fresh device token, carries over origin/farm context, aligns final airflow and supplies or clamps cooldown. | Create the same template twice. Compare curve values, check distinct device tokens and ensure no synthetic share or short IDs are added. |
 | IN-01 | Import accepts a share URL or Base64. Parsing depends on the protobuf schema. The dialog offers clear, validation feedback and an optional wire-format fallback for some inputs. | Load a known Home link and its bare payload. Compare decoded points and metadata. Try malformed input and a missing schema. Keep guessed data distinguishable from a normal decode. |

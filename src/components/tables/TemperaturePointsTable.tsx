@@ -80,15 +80,7 @@ export const TemperaturePointsTable = memo(function TemperaturePointsTable({
                                     i === 0
                                         ? {
                                               backgroundColor: (theme) =>
-                                                  theme.palette.mode === "dark"
-                                                      ? alpha(
-                                                            theme.palette.action.hover,
-                                                            0.4,
-                                                        )
-                                                      : alpha(
-                                                            theme.palette.primary.main,
-                                                            0.06,
-                                                        ),
+                                                  alpha(theme.palette.primary.main, 0.06),
                                           }
                                         : undefined
                                 }

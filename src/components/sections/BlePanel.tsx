@@ -95,12 +95,10 @@ export function BlePanel({
     useLoadedProfileDisabled,
 }: BlePanelProps) {
     const theme = useTheme();
-    const isDark = theme.palette.mode === "dark";
-    const panelBg = isDark
-        ? "linear-gradient(180deg, rgba(23,29,36,0.96) 0%, rgba(16,22,29,0.96) 100%)"
-        : "linear-gradient(180deg, rgba(248,249,251,0.96) 0%, rgba(242,245,247,0.96) 100%)";
-    const cardBg = alpha(theme.palette.background.paper, isDark ? 0.78 : 0.72);
-    const cardBorder = `1px solid ${alpha(theme.palette.divider, isDark ? 0.5 : 0.7)}`;
+    const panelBg =
+        "linear-gradient(180deg, rgba(248,249,251,0.96) 0%, rgba(242,245,247,0.96) 100%)";
+    const cardBg = alpha(theme.palette.background.paper, 0.72);
+    const cardBorder = `1px solid ${alpha(theme.palette.divider, 0.7)}`;
 
     const [showAirflowOverlay, setShowAirflowOverlay] = useState(false);
     const recipeFanPointsPct = useMemo(
@@ -677,14 +675,8 @@ export function BlePanel({
                                 overflow: "auto",
                                 p: 1,
                                 borderRadius: 1,
-                                backgroundColor: (theme) =>
-                                    theme.palette.mode === "dark"
-                                        ? "rgba(9, 13, 17, 0.94)"
-                                        : "rgba(18, 24, 28, 0.06)",
-                                color: (theme) =>
-                                    theme.palette.mode === "dark"
-                                        ? "rgb(208, 239, 227)"
-                                        : theme.palette.text.primary,
+                                backgroundColor: "rgba(18, 24, 28, 0.06)",
+                                color: "text.primary",
                                 fontFamily:
                                     '"SFMono-Regular", "Menlo", "Consolas", monospace',
                                 fontSize: 12,
@@ -708,15 +700,9 @@ function MetricCard({ label, value }: { label: string; value: string }) {
                 borderRadius: 1.5,
                 p: 1.25,
                 backgroundColor: (theme) =>
-                    alpha(
-                        theme.palette.background.paper,
-                        theme.palette.mode === "dark" ? 0.78 : 0.72,
-                    ),
+                    alpha(theme.palette.background.paper, 0.72),
                 border: (theme) =>
-                    `1px solid ${alpha(
-                        theme.palette.divider,
-                        theme.palette.mode === "dark" ? 0.5 : 0.7,
-                    )}`,
+                    `1px solid ${alpha(theme.palette.divider, 0.7)}`,
             }}
         >
             <Typography variant="caption" color="text.secondary">
@@ -748,15 +734,9 @@ function LegendChip({
                 py: 0.5,
                 borderRadius: 999,
                 backgroundColor: (theme) =>
-                    alpha(
-                        theme.palette.background.paper,
-                        theme.palette.mode === "dark" ? 0.78 : 0.72,
-                    ),
+                    alpha(theme.palette.background.paper, 0.72),
                 border: (theme) =>
-                    `1px solid ${alpha(
-                        theme.palette.divider,
-                        theme.palette.mode === "dark" ? 0.5 : 0.7,
-                    )}`,
+                    `1px solid ${alpha(theme.palette.divider, 0.7)}`,
             }}
         >
             <Box

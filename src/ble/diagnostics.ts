@@ -57,11 +57,10 @@ function details(operation: Operation, reply: Reply, recipeC: number | null): Re
         result.temperature = !sample ? "noPayload" : raw?.tempBelow === undefined
             ? "missing" : sample.beanTempC === null ? "invalid" : "valid";
         if (sample) {
-            result.actualC = sample.beanTempC;
-            result.targetC = sample.setpointC;
-            result.deviationC = delta(sample.beanTempC, sample.setpointC);
-            result.recipeC = recipeC;
-            result.targetMinusRecipeC = delta(sample.setpointC, recipeC);
+            result.tempBelowC = sample.beanTempC;
+            result.setpointC = sample.setpointC;
+            result.linearRecipeC = recipeC;
+            result.setpointMinusLinearRecipeC = delta(sample.setpointC, recipeC);
         }
     }
     return result;

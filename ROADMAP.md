@@ -62,3 +62,11 @@ Investigate whether a **Finish cooling** button could safely shorten the wait be
 ## Alongside the redesign
 
 Track [upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) before changing editor constraints. Review hardware assumptions separately. Keep the farm-name import fix independent of the redesign so it can be proposed upstream.
+
+## Phase 3 · Identify the temperature signals
+
+Before using Actual, Target or Deviation, establish what the Home reports. The protocol library calls tempBelow beanTempC. That name alone does not identify the physical sensor. [IKAWA Home describes inlet air](https://ikawahome.com/blogs/home/how-does-the-ikawa-home-roasting-system-work) without specifying the Bluetooth field.
+
+- During a supervised normal roast, use read-only monitoring of a known profile. Record tempSensor from profile readback, pidSensor, tempAbove, tempBelow, filtered variants, state, device time and setpoint where present. Seek independent confirmation of the sensor mapping. Correlation alone cannot identify the control input.
+- Compare setpoint with the linear estimate from the readback at the same device times, both at knots and between them. Report timing offsets, rounding and residuals by roast phase. Separate preheat and cooling. Repeat on a different curve before generalizing.
+- Keep sensor readings, reported setpoint and estimated recipe values separate. Only present a tracking error when the controlled measurement and reference are established.

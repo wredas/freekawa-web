@@ -166,7 +166,7 @@ export function BlePanel({
                     yAxisID: "temp",
                 },
                 {
-                    label: "Actual Bean Temp",
+                    label: "Temp below",
                     data: livePoints,
                     spanGaps: false,
                     showLine: true,
@@ -594,7 +594,7 @@ export function BlePanel({
                                         dashed
                                     />
                                     <LegendChip
-                                        label="Bean Temp"
+                                        label="Temp below"
                                         color="rgba(196, 63, 34, 1)"
                                     />
                                     <LegendChip

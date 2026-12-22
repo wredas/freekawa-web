@@ -23,9 +23,9 @@ test("live diagnostics separate missing, invalid, zero, timeout and absent paylo
     for (const key of ["validTemperature", "missingTemperature", "invalidTemperature", "timeouts", "noPayload"]) {
         assert.equal(summary[key], 1);
     }
-    assert.equal(events[0].details.actualC, 0);
-    assert.equal(events[0].details.targetMinusRecipeC, 0.5);
-    assert.equal(events[1].details.deviationC, null);
+    assert.equal(events[0].details.tempBelowC, 0);
+    assert.equal(events[0].details.setpointMinusLinearRecipeC, 0.5);
+    assert.equal(events[1].details.tempBelowC, null);
     assert.ok(!("tempBelow" in events[1].details.raw));
 });
 
@@ -108,4 +108,19 @@ test("disconnect callback and command count once, gaps exclude stopped intervals
     await log.track("disconnect", async () => { log.mark("disconnected"); });
     assert.equal(log.report().summary.longestSampleGapMs, null);
     assert.equal(log.report().summary.disconnects, 1);
+});
+
+test("preserve distinct sensor channels without assuming which drives regulation", async () => {
+    const log = new Diagnostics();
+    log.setCurve(sent);
+    const raw = {time: 300, tempAbove: 1600, tempBelow: 1800, tempAboveFiltered: 1590,
+        tempBelowFiltered: 1790, pidSensor: 1, setpoint: 1755};
+    await log.track("poll", async () => ({respMachStatusGetAll: raw}));
+    const {details} = log.report().events[0];
+    assert.deepEqual(details.raw, raw);
+    assert.equal(details.tempBelowC, 180);
+    assert.equal(details.setpointC, 175.5);
+    assert.equal(details.linearRecipeC, 175);
+    assert.equal(details.setpointMinusLinearRecipeC, 0.5);
+    assert.ok(!("deviationC" in details));
 });

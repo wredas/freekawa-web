@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { delta, readingStatus, type LiveSample } from "../ble/temperature";
+import { readingStatus, type LiveSample } from "../ble/temperature";
 import "@fontsource/dm-mono/latin-400.css";
 import "./temperature.css";
 
@@ -9,9 +9,9 @@ type Props = {
     running: boolean;
 };
 
-function format(value: number | null, signed = false) {
+function format(value: number | null) {
     if (value === null) return "—";
-    return (signed && value > 0 ? "+" : "") + value.toFixed(1);
+    return value.toFixed(1);
 }
 
 export function TemperatureDisplay({ sample, connected, running }: Props) {
@@ -22,19 +22,18 @@ export function TemperatureDisplay({ sample, connected, running }: Props) {
         return () => window.clearInterval(timer);
     }, [connected, running]);
 
-    const actual = connected ? sample.beanTempC : null;
-    const target = connected ? sample.setpointC : null;
-    const status = readingStatus(connected, running, Date.now() - sample.capturedAt, actual);
+    const below = connected ? sample.beanTempC : null;
+    const setpoint = connected ? sample.setpointC : null;
+    const status = readingStatus(connected, running, Date.now() - sample.capturedAt, below);
     return (
         <section className="fk-temp" aria-label="Temperature in degrees Celsius">
             <header>
-                <span>Actual</span>
+                <span>Temp below</span>
                 <span role="status" className={status === "Live" ? "fk-live" : ""}>{status}</span>
             </header>
-            <div className="fk-value">{format(actual)}<small> °C</small></div>
+            <div className="fk-value">{format(below)}<small> °C</small></div>
             <dl>
-                <div><dt>Target</dt><dd>{format(target)}</dd></div>
-                <div><dt>Deviation</dt><dd>{format(delta(actual, target), true)}</dd></div>
+                <div><dt>Machine setpoint</dt><dd>{format(setpoint)}</dd></div>
             </dl>
         </section>
     );

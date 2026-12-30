@@ -1,29 +1,35 @@
-import Paper from "@mui/material/Paper";
-import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
+import Button from "@mui/material/Button";
+import Add from "@mui/icons-material/Add";
+import Link from "@mui/icons-material/Link";
 
-export function WelcomePanel() {
+interface WelcomePanelProps {
+    onNewRecipe: () => void;
+    onImport: () => void;
+    parseEnabled: boolean;
+}
+
+export function WelcomePanel({ onNewRecipe, onImport, parseEnabled }: WelcomePanelProps) {
     return (
-        <Paper
-            sx={{
-                p: 2,
-                mb: 2,
-                backgroundColor: (theme) =>
-                    alpha(theme.palette.background.paper, 0.88),
-            }}
-        >
-            <Typography variant="h6" sx={{ mb: 1 }}>
-                Welcome to freeKAWA
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-                Use the menu to start a New Recipe or Parse an Ikawa share link.
-                After parsing, you can edit temperature and airflow points, then
-                tap Open In App to share the updated profile. You can also paste
-                Ikawa Pro links and convert them for use with an Ikawa Home roaster.
-                Home profiles support fewer temperature and airflow points, so the
-                conversion algorithm will downsample and do its best to preserve
-                the roast curve.
-            </Typography>
-        </Paper>
+        <section className="studio-console">
+            <div className="studio-screen">
+                <small>FK–01 / IKAWA HOME</small>
+                <h1>Roast profile</h1>
+                <p>Start from a recipe or import an IKAWA link to edit temperature and airflow.</p>
+                <svg aria-hidden="true" viewBox="0 0 300 94" fill="none">
+                    <path d="M1 88H299 M1 64H299 M1 40H299 M1 16H299"
+                        stroke="#ffffff" strokeOpacity=".12" strokeDasharray="2 4" />
+                    <path d="M1 84C37 84 41 54 74 46S124 36 156 33S222 22 249 10L282 83H299"
+                        stroke="#ff733c" strokeWidth="2.5" />
+                    {[[74,46],[156,33],[249,10],[282,83]].map(([x,y]) =>
+                        <circle key={x} cx={x} cy={y} r="4" fill="#222420" stroke="#ff733c" strokeWidth="2" />
+                    )}
+                </svg>
+            </div>
+            <div className="studio-keys">
+                <Button startIcon={<Add />} onClick={onNewRecipe}>New recipe</Button>
+                <Button startIcon={<Link />} onClick={onImport} disabled={!parseEnabled}>Import IKAWA link</Button>
+            </div>
+            <p>Converting a Pro profile to Home can reduce the number of points. Check the curve before sending.</p>
+        </section>
     );
 }

@@ -13,15 +13,19 @@ const theme = createTheme({
     typography: {
         fontFamily: '"Space Grotesk", sans-serif',
         h6: { fontWeight: 500 },
-        button: { fontWeight: 500 },
+        button: { fontWeight: 500, textTransform: "none" },
     },
     palette: {
         mode: "light",
-        primary: { main: "#1f72c9" },
-        secondary: { main: "#cf8b1b" },
-        background: { default: "#f5f7fa", paper: "#ffffff" },
+        primary: { main: "#30332f" },
+        secondary: { main: "#a53b08" },
+        background: { default: "#dadbd6", paper: "#fafaf6" },
     },
-    shape: { borderRadius: 12 },
+    components: {
+        MuiButton: { styleOverrides: { root: { minHeight: 44 } } },
+        MuiDialog: { styleOverrides: { paper: { borderRadius: 12 } } },
+    },
+    shape: { borderRadius: 6 },
 });
 
 const rootEl = document.getElementById("root");

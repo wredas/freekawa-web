@@ -963,8 +963,8 @@ export default function App() {
                 parsing: true,
                 showLine: true,
                 fill: false,
-                borderColor: "rgb(255,99,132)",
-                backgroundColor: "rgba(255,99,132,0.2)",
+                borderColor: "#d44a0b",
+                backgroundColor: "rgba(212,74,11,0.12)",
                 tension: tension,
                 cubicInterpolationMode: cubicMode,
                 pointRadius: pointRadius,
@@ -1939,6 +1939,8 @@ export default function App() {
     return (
         <>
             <AppHeader
+                connected={bleConnected}
+                available={BLE_DIRECT_SEND_ENABLED && bleSupported}
                 menuAnchorEl={menuAnchorEl}
                 menuOpen={menuOpen}
                 onOpenMenu={setMenuAnchorEl}
@@ -1947,8 +1949,11 @@ export default function App() {
                 onParseLink={() => setParseOpen(true)}
                 parseEnabled={Boolean(messageType)}
             />
-        <Container maxWidth="lg" sx={{ mt: 3, pb: 12 }}>
+        <Container component="main" maxWidth="lg" sx={{ mt: 2, pb: 12 }}>
             <Tabs
+                className="studio-tabs"
+                aria-label="Studio"
+                variant="fullWidth"
                 value={activeTab}
                 onChange={(_, value: "editor" | "roaster") => setActiveTab(value)}
                 sx={{ mb: 2 }}
@@ -2009,7 +2014,13 @@ export default function App() {
                 />
             )}
 
-            {activeTab === "editor" && !profile && <WelcomePanel />}
+            {activeTab === "editor" && !profile && (
+                <WelcomePanel
+                    onNewRecipe={newProfile}
+                    onImport={() => setParseOpen(true)}
+                    parseEnabled={Boolean(messageType)}
+                />
+            )}
 
             {activeTab === "editor" && profile && (
                     <ProfileEditor

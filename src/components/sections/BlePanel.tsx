@@ -96,7 +96,7 @@ export function BlePanel({
 }: BlePanelProps) {
     const theme = useTheme();
     const panelBg =
-        "linear-gradient(180deg, rgba(248,249,251,0.96) 0%, rgba(242,245,247,0.96) 100%)";
+        "linear-gradient(180deg,  #fafaf6 0%, #eaeae5 100%)";
     const cardBg = alpha(theme.palette.background.paper, 0.72);
     const cardBorder = `1px solid ${alpha(theme.palette.divider, 0.7)}`;
 
@@ -169,8 +169,8 @@ export function BlePanel({
                     spanGaps: false,
                     showLine: true,
                     fill: false,
-                    borderColor: "rgba(196, 63, 34, 1)",
-                    backgroundColor: "rgba(196, 63, 34, 0.15)",
+                    borderColor: "#d44a0b",
+                    backgroundColor: "rgba(212,74,11,0.15)",
                     borderWidth: 2.5,
                     pointRadius: 0,
                     tension: 0.25,
@@ -336,15 +336,9 @@ export function BlePanel({
                 sx={{ mb: 2 }}
             >
                 <Box>
-                    <Typography variant="h6">Direct Bluetooth</Typography>
+                    <Typography variant="h6">Roaster connection</Typography>
                 </Box>
-                <Stack
-                    direction="row"
-                    spacing={1}
-                    useFlexGap
-                    flexWrap="wrap"
-                    sx={{ alignItems: "center" }}
-                >
+                <Box className="studio-actions">
                     <ActionButton
                         title={
                             connected
@@ -359,7 +353,7 @@ export function BlePanel({
                                 <BluetoothIcon fontSize="small" />
                             )
                         }
-                        iconOnly
+                        className={connected ? "studio-disconnect" : "studio-connect"}
                         variant={connected ? "outlined" : "contained"}
                         onClick={connected ? onDisconnect : onConnect}
                         disabled={
@@ -372,7 +366,6 @@ export function BlePanel({
                         title="Get machine info"
                         label="Info"
                         icon={<InfoIcon fontSize="small" />}
-                        iconOnly
                         variant="outlined"
                         onClick={onGetMachineInfo}
                         disabled={!connected || busy}
@@ -381,7 +374,6 @@ export function BlePanel({
                         title="Get current profile from roaster"
                         label="Profile"
                         icon={<MenuBookIcon fontSize="small" />}
-                        iconOnly
                         variant="outlined"
                         onClick={onGetCurrentProfile}
                         disabled={!connected || busy}
@@ -390,7 +382,6 @@ export function BlePanel({
                         title="Get current machine status"
                         label="Status"
                         icon={<SyncIcon fontSize="small" />}
-                        iconOnly
                         variant="outlined"
                         onClick={onGetStatus}
                         disabled={!connected || busy}
@@ -409,7 +400,6 @@ export function BlePanel({
                                 <CellTowerIcon fontSize="small" />
                             )
                         }
-                        iconOnly
                         variant={telemetryRunning ? "outlined" : "outlined"}
                         onClick={
                             telemetryRunning
@@ -422,7 +412,7 @@ export function BlePanel({
                                 : !connected || busy
                         }
                     />
-                </Stack>
+                </Box>
             </Stack>
 
             <Stack spacing={1}>
@@ -433,7 +423,7 @@ export function BlePanel({
                 )}
                 {!supported && (
                     <Alert severity="warning">
-                        Web Bluetooth is not available in this browser.
+                        This browser lacks Web Bluetooth. On iPhone, try opening this page in Bluefy.
                     </Alert>
                 )}
                 {error && <Alert severity="error">{error}</Alert>}
@@ -593,7 +583,7 @@ export function BlePanel({
                                     />
                                     <LegendChip
                                         label="Temp below"
-                                        color="rgba(196, 63, 34, 1)"
+                                        color="#d44a0b"
                                     />
                                     <LegendChip
                                         label="Setpoint"

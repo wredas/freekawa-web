@@ -39,8 +39,9 @@ body {
 body {
     --signal: #ff692d;
     --ink: #232520;
-    --key: linear-gradient(#fafaf6, #e4e4de);
-    --relief: inset 0 1px #fff9, 0 2px #95968f, 0 3px 4px #25251f38;
+    --key: #efefe9;
+    --relief: 0 0 0 1.5px #45463f, inset 0 1px #ffffff80, inset 0 -2px #28291e22, 0 1px 0 1.5px #fff9;
+    --pressed: 0 0 0 1.5px #45463f, inset 0 2px 3px #0003;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect filter='url(%23n)' width='100%25' height='100%25' opacity='.12'/%3E%3C/svg%3E");
 }
 .studio-header .MuiToolbar-root {
@@ -85,23 +86,22 @@ body {
     color: var(--ink);
     background: var(--key);
     border-radius: 6px;
-    box-shadow: var(--relief);
     min-height: 46px;
 }
 .studio-header button { min-width: 44px }
 .studio-tabs {
     background: #adada6;
-    padding: 4px 4px 6px;
+    padding: 5px;
     border-radius: 9px;
     box-shadow: inset 0 2px 3px #0004, 0 1px #fff;
 }
 .studio-tabs .MuiTabs-flexContainer { gap: 5px }
 .studio-tabs .MuiTabs-indicator { display: none }
 .studio-tabs .MuiTab-root { font-size: 16px }
-.studio-tabs .Mui-selected.MuiTab-root {
+.studio-tabs button.Mui-selected.MuiTab-root:enabled {
     background: var(--ink);
     color: #fff;
-    box-shadow: inset 0 2px 4px #0009;
+    box-shadow: var(--pressed);
 }
 .studio-tabs .Mui-selected::before {
     content: "";
@@ -133,11 +133,31 @@ body {
 .studio-keys { display: flex; gap: 12px; margin: 18px 0 }
 .studio-keys button { flex: 1; min-height: 54px; font-size: 16px }
 .studio-keys button:first-child, .studio-connect.MuiButton-root:enabled {
-    background: linear-gradient(#ff834c,var(--signal));
+    background: #ff733a;
     color: #201b16;
-    box-shadow: inset 0 1px #ffae83, 0 2px #b63a09, 0 4px 4px #0002;
 }
-.studio-keys button:active, .studio-header button:active { transform: translateY(2px); box-shadow: inset 0 2px 4px #0003 }
+/* FK–01 B: a narrow seam with no floating shadow. */
+.studio-actions button.MuiButton-root:enabled:not(.studio-connect) {
+    background: var(--key);
+    border-color: transparent;
+}
+:is(.studio-header, .studio-keys, .studio-tabs, .studio-actions) button:enabled,
+button.MuiButton-contained:enabled {
+    box-shadow: var(--relief);
+    transition: box-shadow 90ms, transform 90ms;
+    touch-action: manipulation;
+}
+:is(.studio-header, .studio-keys, .studio-tabs, .studio-actions) button:enabled:active,
+button.MuiButton-contained:enabled:active {
+    transform: translateY(1px);
+    box-shadow: var(--pressed);
+    transition: none;
+}
+button.MuiButton-contained:disabled { box-shadow: none }
+button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
+    outline: 3px solid #087099;
+    outline-offset: 3px;
+}
 .studio-console > p { font-size: 14px; color: #565750; margin: 0 2px }
 .studio-header button:focus-visible, .studio-keys button:focus-visible, .studio-tabs button:focus-visible { outline: 3px solid #087099; outline-offset: -3px }
 @media (max-width: 480px) {

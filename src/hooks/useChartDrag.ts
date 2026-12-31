@@ -141,52 +141,37 @@ export function useChartDrag({
     ]);
 
     const handlePointerDown = useCallback(
-        (e: any) => {
-            if (!chartRef.current) return;
-            const chart = chartRef.current;
-            try {
-                const elems = chart.getElementsAtEventForMode(
-                    e.nativeEvent,
-                    "nearest",
-                    { intersect: false },
-                    false,
-                );
-                if (elems && elems.length > 0) {
-                    const el = elems[0];
-                    if (el.datasetIndex === 0 && el.index !== 0) {
-                        setDraggingIdx(el.index);
-                        const curPt = profile?.curve_points?.[el.index] || {
-                            x: 0,
-                            y: 0,
-                        };
-                        setDragInfo({
-                            idx: el.index,
-                            secs: curPt.x / 10,
-                            rawX: curPt.x,
-                            rawY: curPt.y,
-                        });
-                    } else if (el.datasetIndex === 1) {
-                        const pt = displayAirflowPoints[el.index];
-                        if (!pt) return;
-                        if (
-                            (pt.source === "annotation" && pt.index === 0) ||
-                            (pt.source === "annotation" &&
-                                pt.index === lastAnnotationIndex) ||
-                            pt.source === "meta"
-                        ) {
-                            return;
-                        }
-                        setDraggingAirIdx(el.index);
-                        setAirDragInfo({
-                            idx: el.index,
-                            rawX: Number(pt.x || 0),
-                            rawY: Number(pt.y || 0),
-                            percent: airflowRawToPercent(pt.y),
-                        });
-                    }
+        (el: { datasetIndex: number; index: number }) => {
+            if (el.datasetIndex === 0 && el.index !== 0) {
+                setDraggingIdx(el.index);
+                const curPt = profile?.curve_points?.[el.index] || {
+                    x: 0,
+                    y: 0,
+                };
+                setDragInfo({
+                    idx: el.index,
+                    secs: curPt.x / 10,
+                    rawX: curPt.x,
+                    rawY: curPt.y,
+                });
+            } else if (el.datasetIndex === 1) {
+                const pt = displayAirflowPoints[el.index];
+                if (!pt) return;
+                if (
+                    (pt.source === "annotation" && pt.index === 0) ||
+                    (pt.source === "annotation" &&
+                        pt.index === lastAnnotationIndex) ||
+                    pt.source === "meta"
+                ) {
+                    return;
                 }
-            } catch {
-                // ignore
+                setDraggingAirIdx(el.index);
+                setAirDragInfo({
+                    idx: el.index,
+                    rawX: Number(pt.x || 0),
+                    rawY: Number(pt.y || 0),
+                    percent: airflowRawToPercent(pt.y),
+                });
             }
         },
         [
@@ -301,19 +286,17 @@ export function useChartDrag({
     const handlePointerUp = useCallback(() => {
         if (tempRafRef.current !== null) {
             cancelAnimationFrame(tempRafRef.current);
-            tempRafRef.current = null;
-            pendingTempRef.current = null;
+            flushTempUpdate();
         }
         if (airRafRef.current !== null) {
             cancelAnimationFrame(airRafRef.current);
-            airRafRef.current = null;
-            pendingAirRef.current = null;
+            flushAirUpdate();
         }
         setDraggingIdx(null);
         setDragInfo(null);
         setDraggingAirIdx(null);
         setAirDragInfo(null);
-    }, [setDraggingIdx, setDragInfo, setDraggingAirIdx, setAirDragInfo]);
+    }, [flushTempUpdate, flushAirUpdate, setDraggingIdx, setDragInfo, setDraggingAirIdx, setAirDragInfo]);
 
     return {
         handlePointerDown,

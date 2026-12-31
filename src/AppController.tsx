@@ -309,7 +309,6 @@ export default function App() {
         wireFallbackAvailable,
         wireFallbackGuess,
         draggingIdx,
-        dragInfo,
         draggingAirIdx,
         airDragInfo,
         parseOpen,
@@ -337,6 +336,8 @@ export default function App() {
     const setNewProfileModalOpen = setField("newProfileModalOpen");
     const setMessageType = setField("messageType");
     const setProfile = setField("profile");
+    const editProfile = (value: Record<string, any> | ((prev: any) => any)) =>
+        dispatch({ type: "edit", value });
     const setBase64In = setField("base64In");
     const setBase64Valid = setField("base64Valid");
     const setDecodeError = setField("decodeError");
@@ -1077,7 +1078,7 @@ export default function App() {
     ) => {
         if (idx === 0) return;
         const maxRawX = MAX_ROAST_SECONDS * 10;
-        setProfile((prev: any) => {
+        editProfile((prev: any) => {
             const p = { ...prev };
             const curvePointsLength = (p.curve_points || []).length;
             const isLastPoint = idx === curvePointsLength - 1;
@@ -1109,17 +1110,19 @@ export default function App() {
                       }
                     : pt,
             );
-            // Recalculate meta_points based on updated curve_points
-            p.meta_points = clampMetaPoints(
-                calculateMetaPoints(p.curve_points),
-                maxRawX,
-                p.curve_points[curvePointsLength - 1]?.x ?? 0,
-                MIN_COOLDOWN_SECONDS * 10,
-                enforceMinCooldown,
-                META_AIRFLOW_MIN_RAW,
-                META_AIRFLOW_MAX_RAW,
-                MAX_COOLDOWN_SECONDS * 10,
-            );
+            // Keep manual cooling settings unless the roast end actually moved.
+            if (isLastPoint && p.curve_points[idx].x !== prev.curve_points[idx].x) {
+                p.meta_points = clampMetaPoints(
+                    calculateMetaPoints(p.curve_points),
+                    maxRawX,
+                    p.curve_points[curvePointsLength - 1]?.x ?? 0,
+                    MIN_COOLDOWN_SECONDS * 10,
+                    enforceMinCooldown,
+                    META_AIRFLOW_MIN_RAW,
+                    META_AIRFLOW_MAX_RAW,
+                    MAX_COOLDOWN_SECONDS * 10,
+                );
+            }
 
             // Auto-align last airflow point when last curve point's x changes
             if (isLastPoint && field === "x") {
@@ -1139,7 +1142,7 @@ export default function App() {
         if (idx === 0) return;
         const maxRawX = MAX_ROAST_SECONDS * 10;
         const clampedY = Math.max(0, Math.min(Number(rawY), MAX_RAW_Y));
-        setProfile((prev: any) => {
+        editProfile((prev: any) => {
             const p = { ...prev };
             const curvePointsLength = (p.curve_points || []).length;
             const isLastPoint = idx === curvePointsLength - 1;
@@ -1157,17 +1160,19 @@ export default function App() {
                 (pt: any, i: number) =>
                 i === idx ? { ...pt, x: clampedX, y: clampedY } : pt,
             );
-            // Recalculate meta_points based on updated curve_points
-            p.meta_points = clampMetaPoints(
-                calculateMetaPoints(p.curve_points),
-                maxRawX,
-                p.curve_points[curvePointsLength - 1]?.x ?? 0,
-                MIN_COOLDOWN_SECONDS * 10,
-                enforceMinCooldown,
-                META_AIRFLOW_MIN_RAW,
-                META_AIRFLOW_MAX_RAW,
-                MAX_COOLDOWN_SECONDS * 10,
-            );
+            // Keep manual cooling settings unless the roast end actually moved.
+            if (isLastPoint && p.curve_points[idx].x !== prev.curve_points[idx].x) {
+                p.meta_points = clampMetaPoints(
+                    calculateMetaPoints(p.curve_points),
+                    maxRawX,
+                    p.curve_points[curvePointsLength - 1]?.x ?? 0,
+                    MIN_COOLDOWN_SECONDS * 10,
+                    enforceMinCooldown,
+                    META_AIRFLOW_MIN_RAW,
+                    META_AIRFLOW_MAX_RAW,
+                    MAX_COOLDOWN_SECONDS * 10,
+                );
+            }
 
             // Auto-align last airflow point when last curve point is dragged
             if (isLastPoint) {
@@ -1267,7 +1272,7 @@ export default function App() {
                     : pt,
             );
         }
-        setProfile(p);
+        editProfile(p);
     };
 
     const updateAirflowPointXY = (
@@ -1277,7 +1282,7 @@ export default function App() {
         source: "annotation" | "meta" = "annotation",
     ) => {
         const maxRawX = MAX_ROAST_SECONDS * 10;
-        setProfile((prev: any) => {
+        editProfile((prev: any) => {
             const p = { ...prev };
             const lastCurveX =
                 p?.curve_points?.[p.curve_points.length - 1]?.x ?? 0;
@@ -1388,7 +1393,7 @@ export default function App() {
         );
         // Auto-align last airflow point to new last curve point time
         p.annotations = alignLastAirflowPoint(p.annotations, p.curve_points);
-        setProfile(p);
+        editProfile(p);
     };
 
     const addAirflowPoint = () => {
@@ -1429,7 +1434,7 @@ export default function App() {
         } else {
             p.annotations = [...cur, { x: 0, y: 0 }];
         }
-        setProfile(p);
+        editProfile(p);
     };
 
     const removePoint = (idx: number) => {
@@ -1455,14 +1460,14 @@ export default function App() {
         );
         // Auto-align last airflow point to new last curve point time
         p.annotations = alignLastAirflowPoint(p.annotations, p.curve_points);
-        setProfile(p);
+        editProfile(p);
     };
     const removeAirflowPoint = (idx: number) => {
         const p = { ...profile };
         p.annotations = (p.annotations || []).filter(
             (_: any, i: number) => i !== idx,
         );
-        setProfile(p);
+        editProfile(p);
     };
 
     const downloadEncoded = () => {
@@ -2027,11 +2032,15 @@ export default function App() {
                         profile={profile}
                         lastParsedWasPro={lastParsedWasPro}
                         isDownsampledForHome={isDownsampledForHome}
-                        setProfile={setProfile}
+                        key={state.recipeRevision}
+                        setProfile={editProfile}
+                        undo={() => dispatch({type:"undo"})}
+                        redo={() => dispatch({type:"redo"})}
+                        canUndo={state.history.past.length > 0}
+                        canRedo={state.history.future.length > 0}
                         chartRef={chartRef}
                         chartData={chartData}
                         chartOptions={chartOptions}
-                        dragInfo={dragInfo}
                         handlePointerDown={handlePointerDown}
                         handlePointerMove={handlePointerMove}
                         handleAirPointerMove={handleAirPointerMove}

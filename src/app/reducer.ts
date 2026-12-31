@@ -2,7 +2,11 @@ import type { MessageType } from "../types/protobuf";
 
 export type StateUpdater<T> = T | ((prev: T) => T);
 
+type Draft = Record<string, any>;
+const emptyHistory = { past: [] as Draft[], future: [] as Draft[], grouped: false };
 export interface AppState {
+    history: typeof emptyHistory;
+    recipeRevision: number;
     snapEnabled: boolean;
     newProfileModalOpen: boolean;
     messageType: MessageType;
@@ -43,6 +47,8 @@ export interface AppState {
 }
 
 export const initialAppState: AppState = {
+    history: emptyHistory,
+    recipeRevision: 0,
     snapEnabled: true,
     newProfileModalOpen: false,
     messageType: null,
@@ -70,6 +76,8 @@ export const initialAppState: AppState = {
 };
 
 export type AppAction =
+    | { type: "edit"; value: StateUpdater<Draft> }
+    | { type: "undo" | "redo" }
     | {
           type: "setField";
           key: keyof AppState;
@@ -82,7 +90,38 @@ export type AppAction =
 
 export function appReducer(state: AppState, action: AppAction): AppState {
     switch (action.type) {
+        case "edit": {
+            if (!state.profile) return state;
+            const profile = typeof action.value === "function" ? action.value(state.profile) : action.value;
+            const { past, grouped } = state.history;
+            const dragging = state.draggingIdx !== null || state.draggingAirIdx !== null;
+            return { ...state, profile, history: {
+                past: dragging && grouped ? past : [...past.slice(-49), state.profile],
+                future: [], grouped: dragging,
+            }};
+        }
+        case "undo":
+        case "redo": {
+            const { past, future } = state.history;
+            const undo = action.type === "undo";
+            const stack = undo ? past : future;
+            if (!state.profile || !stack.length || state.draggingIdx !== null || state.draggingAirIdx !== null) return state;
+            const profile = { ...stack[stack.length - 1] };
+            // Session identity is managed by useProfileDirty, outside edit history.
+            if ("device_token" in state.profile) profile.device_token = state.profile.device_token;
+            return { ...state, profile, history: {
+                past: undo ? past.slice(0, -1) : [...past, state.profile],
+                future: undo ? [...future, state.profile] : future.slice(0, -1),
+                grouped: false,
+            }};
+        }
         case "setField": {
+            if (action.key === "profile" && typeof action.value !== "function") {
+                state = { ...state, history: emptyHistory, recipeRevision: state.recipeRevision + 1 };
+            }
+            if ((action.key === "draggingIdx" || action.key === "draggingAirIdx") && action.value === null) {
+                state = { ...state, history: { ...state.history, grouped: false } };
+            }
             const prev = state[action.key];
             const next =
                 typeof action.value === "function"

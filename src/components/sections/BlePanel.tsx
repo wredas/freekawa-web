@@ -29,6 +29,7 @@ import { MAX_AIRFLOW_RAW } from "../../rules";
 import type { Point } from "../../types/profile";
 
 interface BlePanelProps {
+    showConnect:boolean;
     enabled: boolean;
     supported: boolean;
     connected: boolean;
@@ -64,6 +65,7 @@ interface BlePanelProps {
 }
 
 export function BlePanel({
+    showConnect,
     enabled,
     supported,
     connected,
@@ -329,7 +331,7 @@ export function BlePanel({
                 background: panelBg,
             }}
         >
-            <Stack
+            {(connected || (showConnect && enabled && supported)) && <Stack
                 direction={{ xs: "column", md: "row" }}
                 spacing={2}
                 justifyContent="space-between"
@@ -355,7 +357,7 @@ export function BlePanel({
                             )
                         }
                         className={connected ? "studio-disconnect" : "studio-connect"}
-                        variant={connected ? "outlined" : "contained"}
+                        variant="outlined"
                         onClick={connected ? onDisconnect : onConnect}
                         disabled={
                             connected
@@ -416,7 +418,7 @@ export function BlePanel({
                     />
                     </>}
                 </Box>
-            </Stack>
+            </Stack>}
 
             <Stack spacing={1}>
                 {!enabled && (
@@ -426,7 +428,7 @@ export function BlePanel({
                 )}
                 {!supported && (
                     <Alert severity="warning">
-                        This browser lacks Web Bluetooth. On iPhone, try opening this page in Bluefy.
+                        You can edit and save recipes here. To connect on iPhone, open this page in Bluefy.
                     </Alert>
                 )}
                 {error && <Alert severity="error">{error}</Alert>}

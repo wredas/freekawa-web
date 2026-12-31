@@ -368,7 +368,7 @@ export default function App() {
     const showConnection = () => {
         setActiveTab("roaster");
         requestAnimationFrame(() => {
-            const panel = document.getElementById("roaster-connection");
+            const panel = document.getElementById("connect-roaster") ?? document.getElementById("roaster-connection");
             panel?.focus({preventScroll:true});
             panel?.scrollIntoView({block:"start"});
         });
@@ -1676,6 +1676,7 @@ export default function App() {
         if (!client) return;
         await queueBleCommand({
             task: async () => {
+            setBleLoadedProfile(null);
             const response = await diagnostics.track("getProfile", () => client.getProfile());
             const deviceProfile = response.respProfileGet as
                 | { profile?: Record<string, unknown> }
@@ -1750,6 +1751,9 @@ export default function App() {
                     setBleLastResponse(JSON.stringify({response, differences}, null, 2));
                     if (!differences.length) {
                         setBleLoadedProfile(fromAppProfile(mapDeviceProfileToAppProfile(stored)));
+                        setTransferOpen(false);
+                        setActiveTab("roaster");
+                        window.scrollTo(0,0);
                     }
                     const reply = response.resp ?? "unknown";
                     setTransferNote(differences.length
@@ -1838,6 +1842,9 @@ export default function App() {
     };
 
     const flow = useRoastFlow({
+        supported:BLE_DIRECT_SEND_ENABLED && bleSupported, busy:bleBusy, valid:canDirectBleSend,
+        connect:handleBleConnect, startLive:handleBleStartTelemetry,
+        editor:()=>setActiveTab("editor"), roast:()=>setActiveTab("roaster"), importLink:()=>setParseOpen(true),
         selected:profile as IkawaProfile | null, loaded:bleLoadedProfile, connected:bleConnected,
         sample:bleTelemetrySample, running:bleTelemetryRunning,
         create:newProfile, library:()=>setActiveTab("library"), history:()=>setActiveTab("history"),
@@ -1892,12 +1899,15 @@ export default function App() {
             {activeTab==="history" && flow.history}
             {activeTab==="roaster" && flow.roast}
             {activeTab==="editor" && profile && <div className="fk-row">
-                <button onClick={flow.saveRecipe}>Save recipe</button>
-                <button className="primary" onClick={()=>setActiveTab("roaster")}>Use for roast</button>
+                <button className="primary" disabled={!canDirectBleSend} onClick={()=>{
+                    if (flow.saveRecipe()) {setActiveTab("roaster");window.scrollTo(0,0)}
+                }}>Save &amp; select</button>
+                <button disabled={!canDirectBleSend} onClick={()=>setActiveTab("roaster")}>Use without saving</button>
             </div>}
 
             {activeTab === "roaster" && (
                 <BlePanel
+                    showConnect={!profile || !canDirectBleSend}
                     enabled={BLE_DIRECT_SEND_ENABLED}
                     supported={bleSupported}
                     connected={bleConnected}

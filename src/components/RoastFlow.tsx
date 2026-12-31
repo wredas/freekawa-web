@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import type {IkawaProfile as Recipe} from "../types/profile";
-import {advance, development, sameSettings, type Batch} from "../utils/roastLog";
+import {advance, development, nextStep, sameSettings, type Batch} from "../utils/roastLog";
 import {clock} from "../utils/editor";
 import type {LiveSample} from "../ble/temperature";
 
@@ -34,7 +34,7 @@ function Metrics({batch:b}:{batch:Batch}){
         <div>DTR<b>{dev?.ratio??"—"}</b></div>
     </div>;
 }
-function Review({batch,save,repeat}:{batch:Batch;save:(b:Batch)=>void;repeat:(p:Recipe)=>void}){
+function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;primary:boolean;batch:Batch;save:(b:Batch)=>void;repeat:(p:Recipe)=>void}){
     const [b,set]=useState(batch);
     const loss=Number(b.green)>0 && Number(b.roasted)>0 && +b.roasted<+b.green
         ? ((1-Number(b.roasted)/Number(b.green))*100).toFixed(1)+"%" : "—";
@@ -42,11 +42,11 @@ function Review({batch,save,repeat}:{batch:Batch;save:(b:Batch)=>void;repeat:(p:
         <small>{new Date(b.when).toLocaleString()} · {b.end}</small>
         <h3>{name(b.recipe)}</h3><Metrics batch={b}/>
         <div className="fk-row">
-            {b.recipe && <button className="primary" onClick={()=>repeat(b.recipe!)}>Repeat</button>}
+            {!pending && b.recipe && <button className={primary?"primary":""} onClick={()=>repeat(b.recipe!)}>Repeat roast</button>}
             <span>Loss {loss} · {b.score?b.score+"/10":"Unrated"}</span>
         </div>
-        <details><summary>Weights &amp; cupping notes</summary>
-            <form onSubmit={event=>{event.preventDefault();save(b)}}>
+        <form onSubmit={event=>{event.preventDefault();save(b)}}>
+            <details open={pending || undefined}><summary>Weights &amp; cupping notes</summary>
                 <div className="fk-row">
                     {(["green","roasted","score"] as const).map(field=><label key={field}>
                         {{green:"Green (g)",roasted:"Roasted (g)",score:"Rating / 10"}[field]}
@@ -56,13 +56,16 @@ function Review({batch,save,repeat}:{batch:Batch;save:(b:Batch)=>void;repeat:(p:
                     </label>)}
                 </div>
                 <label>Notes<textarea value={b.notes} onChange={e=>set({...b,notes:e.target.value})}/></label>
-                <button>Save details</button>
-            </form>
-        </details>
+                {!pending&&<button>Save details</button>}
+            </details>
+            {pending&&<div className="fk-row"><button className="primary">Save roast</button></div>}
+        </form>
     </article>
 }
 
 export function useRoastFlow(p:{
+    supported:boolean; busy:boolean; valid:boolean; connect:()=>void; startLive:()=>void;
+    editor:()=>void; importLink:()=>void; roast:()=>void;
     selected:Recipe|null; loaded:Recipe|null; connected:boolean; running:boolean;
     sample:LiveSample|null; select:(r:Recipe,edit:boolean)=>void;
     library:()=>void; create:()=>void; transfer:()=>void; history:()=>void;
@@ -86,7 +89,7 @@ export function useRoastFlow(p:{
     }
     function saveRecipe(){
         if(!selected)return;
-        persist(s=>({...s,recipes:[structuredClone(selected),...s.recipes.filter(r=>JSON.stringify(r)!==JSON.stringify(selected))]}),"Recipe saved in Library.");
+        return persist(s=>({...s,recipes:[structuredClone(selected),...s.recipes.filter(r=>JSON.stringify(r)!==JSON.stringify(selected))]}),"Recipe saved in Library.");
     }
     function saveBatch(b:Batch){
         return persist(s=>({...s,batches:[b,...s.batches.filter(i=>i.when!==b.when)].sort((a,b)=>b.when-a.when)}),"Batch saved on this device.");
@@ -101,65 +104,112 @@ export function useRoastFlow(p:{
         notify("");
         setBatch(first?{...b,fc:b.elapsed}:batch?{...b,end:"Marked cooling"}:b);
     }
-    const match=selected && loaded && sameSettings(selected,loaded);
+    const match=selected && loaded && loaded.curve_points.length>0 && sameSettings(selected,loaded);
     const select=(r:Recipe,edit=false)=>{
         if (selected && (edit || JSON.stringify(selected)!==JSON.stringify(r))
             && !data?.recipes.some(saved=>JSON.stringify(saved)===JSON.stringify(selected))
             && !confirm("Replace the unsaved editor recipe? Cancel to save it first.")) return;
         notify("");
+        pick(null);
         p.select(structuredClone(r),edit);
     };
-    const review=(b:Batch)=><Review key={b.when} batch={b} save={saveBatch} repeat={r=>select(r)}/>;
+    const review=(b:Batch,i:number)=><Review primary={i===0} key={b.when} batch={b} save={saveBatch} repeat={r=>select(r)}/>;
     useEffect(()=>{
         if(!batch)return;
         const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=true};
         window.addEventListener("beforeunload",warn);
         return ()=>window.removeEventListener("beforeunload",warn);
     },[!!batch]);
-    const ready=connected && running && ticks>0 && (!loaded || ticks<(loaded.curve_points.slice(-1)[0]?.x||Infinity));
+    const step=nextStep({selected:!!selected,connected,supported:p.supported,busy:p.busy,
+        valid:p.valid,matches:!!match,running,ticks,batch,end:loaded?.curve_points.slice(-1)[0]?.x});
+    const live=["resume","watch","crack","cooling"].includes(step);
+    const recipes=data?.recipes??[];
+    const [picked,pick]=useState<Recipe|null>(null);
+    useEffect(()=>pick(null),[selected]);
+    const chosen=recipes.find(r=>JSON.stringify(r)===JSON.stringify(picked??selected))??recipes[0];
+    const canChoose=!!chosen;
     return {
         locked:!!batch&&!batch.end,
-        notice:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}<button onClick={()=>notify("")}>OK</button></div>,
+        notice:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
         saveRecipe,
-        roast:<>
-            {!batch && <article className="fk-box">
-                <small>Selected recipe</small><h3>{selected?name(selected):"Choose a recipe"}</h3>
-                {selected&&!running&&<Preview recipe={selected}/>}
-                {selected&&<p>{mmss(selected.curve_points.slice(-1)[0]?.x??NaN)} roast · {selected.curve_points.length} temperature points</p>}
-                {connected&&<p>On roaster (last read) · {loaded?name(loaded):"Read profile to check"} {loaded&&selected&&(match?" · ✓ Curves match":" · Different curves")}</p>}
+        roast:batch?.end?<div>
+            <Review key={batch.when} pending primary={false} batch={batch} repeat={()=>{}}
+                save={b=>{if(saveBatch(b)){setBatch(null);p.history();window.scrollTo(0,0)}}}/>
+            <div className="fk-row"><button onClick={()=>{if(confirm("Discard this unsaved log?"))setBatch(null)}}>Discard log</button></div>
+        </div>:live?<article className="fk-box">
+            <small>{batch?.end|| (running?"Live log":"Log paused")} · {name(batch?batch.recipe:loaded)}</small>
+            {batch&&<Metrics batch={batch}/>}
                 <div className="fk-row">
-                    <button onClick={p.library}>{selected?"Change recipe":"Library"}</button>
-                    {selected&&!match&&connected&&<button className="primary" onClick={p.transfer}>Review &amp; send</button>}
-                    {!selected&&<button className="primary" onClick={p.create}>New recipe</button>}
+                    {step==="crack"&&<button className="primary" onClick={()=>mark(true)}>Mark first crack</button>}
+                    {step==="resume"&&<button disabled={p.busy} onClick={p.startLive}>Resume Live</button>}
+                    {!batch&&step==="crack"&&<button onClick={()=>mark(false)}>Log batch</button>}
+                    {batch?.fc!=null&&<button onClick={()=>setBatch({...batch,fc:null})}>Undo first crack</button>}
+                    {batch&&<button disabled={!running} onClick={()=>mark(false)}>Mark cooling</button>}
                 </div>
-                {match&&<p>Start on the roaster. Tap Live to follow the batch.</p>}
-            </article>}
-            {(running||batch)&&<article className="fk-box">
-                <small>{batch?.end|| (running?"Live log":"Log paused")} · {name(batch?batch.recipe:loaded)}</small>
-                {batch&&<Metrics batch={batch}/>}
-                {batch?.end?<div className="fk-row">
-                    <button className="primary" onClick={()=>{if(saveBatch(batch)){setBatch(null);p.history()}}}>Save &amp; view history</button>
-                </div>:<>
-                    <div className="fk-row">
-                        {!batch&&<button disabled={!ready} onClick={()=>mark(false)}>Log batch</button>}
-                        {batch?.fc!=null?<button onClick={()=>setBatch({...batch,fc:null})}>Undo first crack</button>:
-                        <button className="primary" disabled={!ready} onClick={()=>mark(true)}>Mark first crack</button>}
-                        {batch&&<button disabled={!running} onClick={()=>mark(false)}>Mark cooling</button>}
-                    </div>
-                    <p>{!running?"Resume Live to continue.":!ready?"Waiting for roast time.":loaded?"Log stops at recipe end. Mark cooling if it starts early.":"No profile read. Mark cooling manually."} Logging only.</p>
-                </>}
-                {batch&&<button onClick={()=>{if(confirm("Discard this unsaved log?"))setBatch(null)}}>Discard log</button>}
-            </article>}
-        </>,
-        last:!batch&&!running&&data?.batches.length?<><h3>Last batch</h3>{review(data.batches[0])}</>:null,
+                <p>{step==="cooling"?"Recipe time reached. Waiting for the clock to reset.":!running?"Resume Live to continue.":loaded?"Log stops at recipe end. Mark cooling if it starts early.":"No profile read. Mark cooling manually."} Logging only.</p>
+            {batch&&<button onClick={()=>{if(confirm("Discard this unsaved log?"))setBatch(null)}}>Discard log</button>}
+        </article>:<article className="fk-box">
+            {!selected?<div className="studio-screen fk-empty">
+                <small>Roast · IKAWA Home</small>
+                <svg viewBox="0 0 310 140" aria-hidden="true">
+ <defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" stroke="#ffffff22" fill="none"/></pattern>
+ <linearGradient id="steel"><stop stop-color="#878b80"/><stop offset=".18" stop-color="#eeeee5"/><stop offset=".57" stop-color="#c5c6bb"/><stop offset=".95" stop-color="#83867e"/><stop offset="1" stop-color="#b1b2a7"/></linearGradient></defs>
+ <rect width="310" height="140" fill="url(#grid)"/>
+ <g fill="none" stroke="#c5cabc" strokeDasharray="3 4"><path d="M0 113H94M216 113H310M0 41H108M202 41H310"/></g>
+ <ellipse cx="153" cy="127" rx="72" ry="7" fill="#141614"/>
+ <g stroke="#191d19" strokeWidth="1.5" fill="url(#steel)">
+ <rect x="106" y="34" width="69" height="92" rx="10"/><rect x="109" y="28" width="63" height="10" rx="4" fill="#353933"/>
+ <path d="M120 16H161L153 29H128Z"/><rect x="116" y="12" width="49" height="6" rx="3"/>
+ <path d="M174 35H182V25H204Q211 25 211 32V42H190V49H174Z"/>
+ <path d="M188 42H213V86L208 90H193L188 86Z" fill="#91958b" fillOpacity=".4" stroke="#b8bdb0"/>
+ <path d="M192 47V84" stroke="white" opacity=".6"/><rect x="185" y="87" width="31" height="8" rx="3"/>
+ <rect x="181" y="95" width="39" height="29" rx="6" fill="#696c64"/><rect x="180" y="94" width="41" height="6" rx="3"/>
+ <rect x="105" y="117" width="71" height="10" rx="4" fill="#42453e"/>
+ <circle cx="140" cy="77" r="13" fill="#373a35"/><circle cx="140" cy="77" r="9" stroke="#b0b4a9" fill="#262924"/>
+ </g><g stroke="#484b44" strokeWidth="2" strokeDasharray="1 3"><path d="M116 47H165M116 52H165M116 57H165M116 100H165M116 105H165M116 110H165"/></g>
+ </svg>
+                <h1>What are we roasting?</h1>
+                <p>Choose a recipe to see its curve and roast time.</p>
+            </div>:<div className="studio-screen fk-selected">
+                <small>Selected recipe</small><h1>{name(selected)}</h1>
+                <Preview recipe={selected}/>
+                <p>{mmss(selected.curve_points.slice(-1)[0]?.x??NaN)} roast · {selected.curve_points.length} temperature points</p>
+            </div>}
+            {connected&&selected&&step!=="ready"&&<p>Last read · {loaded?name(loaded):"No profile confirmed"} {loaded&&!match&&"· Different curves"}</p>}
+            {step==="ready"&&<div className="fk-ready" role="status">
+                <strong>✓ Ready</strong> · Recipe matched
+                <p>{running?"Start on the roaster. Live is on.":"Tap Live to follow the batch. Start on the roaster."}</p>
+            </div>}
+            {step==="wait"&&<p role="status">Checking roaster…</p>}
+            <div className="fk-row">
+                {step==="choose"&&<button className="primary" onClick={p.library}>Choose recipe →</button>}
+                {step==="connect"&&<button id="connect-roaster" className="primary" onClick={p.connect}>Connect roaster</button>}
+                {step==="send"&&<button className="primary" onClick={p.transfer}>Review &amp; send</button>}
+                {step==="edit"&&<button className="primary" onClick={p.editor}>Review recipe errors</button>}
+                {selected&&<button onClick={p.library}>Change recipe</button>}
+                {selected&&step!=="edit"&&<button onClick={p.editor}>Edit recipe</button>}
+                {!selected&&loaded&&<button onClick={()=>select(loaded)}>Use roaster recipe</button>}
+            </div>
+        </article>,
+        last:!batch&&!running&&data?.batches.length?<><h3>Last batch</h3>{review(data.batches[0],1)}</>:null,
         library:<>
-            <div className="fk-row"><h3>Recipes on this device</h3><button className="primary" onClick={p.create}>New recipe</button></div>
-            {selected&&<article className="fk-box"><small>Current editor</small><h3>{name(selected)}</h3>
-                <div className="fk-row"><button onClick={saveRecipe}>Save recipe</button><button onClick={()=>select(selected,true)}>Edit a copy</button></div></article>}
-            {data?.recipes.map((r,i)=><article className="fk-box" key={i}><small>{mmss(r.curve_points.slice(-1)[0]?.x??NaN)} roast</small>
-                <h3>{name(r)}</h3><div className="fk-row"><button className="primary" onClick={()=>select(r)}>Select for roast</button>
-                <button onClick={()=>select(r,true)}>Edit a copy</button></div></article>)}
+            <div className="fk-row"><h3>Choose recipe</h3>{canChoose&&<button onClick={p.create}>+ New recipe</button>}</div>
+            <article className="fk-box">
+                {!canChoose?<><h3>Your library is empty</h3><p>{selected?"Save your current recipe or start from a template.":"Pick a starting profile, then adjust it in Editor."}</p></>:
+                recipes.map((r,i)=><button key={i} className="fk-pick" aria-pressed={r===chosen} onClick={()=>pick(r)}>
+                    <span><strong>{r===chosen?"✓ ":""}{name(r)}</strong><small>{mmss(r.curve_points.slice(-1)[0]?.x??NaN)} roast</small></span>
+                    <Preview recipe={r}/>
+                </button>)}
+                <div className="fk-row">
+                    {canChoose?<><button className="primary" onClick={()=>select(chosen)}>Use recipe →</button>
+                        <button onClick={()=>select(chosen,true)}>Edit a copy</button></>:
+                        selected?<button className="primary" onClick={saveRecipe}>Save current recipe</button>:
+                        <button className="primary" onClick={p.create}>Choose template →</button>}
+                    {!canChoose&&selected&&<button onClick={p.create}>New recipe</button>}
+                    <button onClick={p.importLink}>Import IKAWA link</button>
+                </div>
+            </article>
         </>,
-        history:<>{data?.batches.length?data.batches.map(review):<p>No batches yet. Start Live and log a batch in Roast.</p>}</>
+        history:<>{data?.batches.length?data.batches.map(review):<article className="fk-box"><h3>No batches yet</h3><p>Start Live and log a batch in Roast.</p><div className="fk-row"><button className="primary" onClick={p.roast}>Go to Roast</button></div></article>}</>
     }
 }

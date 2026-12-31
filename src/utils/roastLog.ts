@@ -31,3 +31,24 @@ export function sameSettings(a: IkawaProfile, b: IkawaProfile) {
         a[k].length === b[k].length && a[k].every(({x,y},i) =>
             x === b[k][i].x && y === b[k][i].y));
 }
+
+// A positive live clock takes precedence over preparation controls.
+// A matching profile is a recipe check, not an indication of machine state.
+export function nextStep(s:{
+    selected:boolean; connected:boolean; supported:boolean; busy:boolean;
+    valid:boolean; matches:boolean; running:boolean; ticks:number; end?:number;
+    batch:Pick<Batch,"fc"|"end">|null;
+}){
+    if(s.batch?.end)return "save";
+    if(s.batch || (s.running && s.ticks>0)){
+        if(!s.running)return "resume";
+        if(s.end && s.ticks>=s.end)return "cooling";
+        return s.ticks>0 && s.batch?.fc==null ? "crack":"watch";
+    }
+    if(!s.selected)return "choose";
+    if(!s.valid)return "edit";
+    if(!s.supported)return "unsupported";
+    if(s.busy)return "wait";
+    if(!s.connected)return "connect";
+    return s.matches?"ready":"send";
+}

@@ -140,6 +140,7 @@ export function TransferDialog({
                                     >
                                         <Button
                                             variant="outlined"
+                                            className={!bleConnected?"fk-confirm":undefined}
                                             onClick={onBleConnect}
                                             disabled={bleConnected || bleBusy}
                                             sx={actionButtonSx}
@@ -150,7 +151,7 @@ export function TransferDialog({
                                         </Button>
                                         <Button
                                             variant="contained"
-                                            color="success"
+                                            className="fk-confirm"
                                             onClick={onBleSendProfile}
                                             disabled={sendProfileDisabled || bleBusy}
                                             sx={actionButtonSx}

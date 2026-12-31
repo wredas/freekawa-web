@@ -137,9 +137,9 @@ body {
     font-weight:600;
 }
 .studio-tabs button.Mui-selected.MuiTab-root:enabled {
-    background:var(--signal);
-    color:#221e1a;
-    box-shadow:inset 0 2px 3px #68260050,0 0 0 1px #493525;
+    background:#242720;
+    color:white;
+    box-shadow:inset 0 2px 4px #0007,0 0 0 1px #151610;
 }
 .studio-console {
     padding: clamp(12px, 3vw, 24px);
@@ -162,7 +162,7 @@ body {
 .studio-keys { display: flex; gap: 12px; margin: 18px 0 }
 .studio-keys button { flex: 1; min-height: 54px; font-size: 16px }
 .studio-keys button:first-child, .studio-connect.MuiButton-root:enabled {
-    background: #ff733a;
+    background: var(--key);
     color: #201b16;
 }
 /* FK–01 B: a narrow seam with no floating shadow. */
@@ -238,3 +238,24 @@ button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
 .fk-row label {flex:1;min-width:80px;font-size:13px}
 .fk-box :is(input,textarea) {display:block;width:100%;padding:8px;font:16px "DM Mono",monospace;background:#fff9;border:1px solid #0004;border-radius:5px;margin:4px 0 10px}
 @media(max-width:540px){.fk-meters{grid-template-columns:repeat(2,1fr);row-gap:12px}}
+
+/* Only the next action gets a solid signal colour. */
+.fk-row .primary {flex:1 0 100%;min-height:52px;font-size:17px}
+.fk-row button:disabled {background:#d7d9d2;box-shadow:none;color:#686b62;cursor:default}
+.fk-box .fk-row:last-child {margin-bottom:0}
+.fk-row > button:not(.primary) {flex:1 1 auto}
+.fk-box .studio-screen p,.fk-box .studio-screen small {color:#ced1c8}
+.fk-box .studio-screen h1 {font-size:clamp(25px,6.6vw,36px);margin:8px 0}
+.fk-box .studio-screen svg {margin:12px auto}
+.fk-empty svg {max-height:200px}
+.fk-ready {margin-top:16px;border:1px solid #64997a;border-radius:8px;padding:12px 14px;background:#dfece0;color:#155a39}
+.fk-ready strong{font:18px "DM Mono",monospace}
+.fk-ready p {color:#2c503b;margin:4px 0 0}
+.fk-box button.fk-pick {display:flex;align-items:center;text-align:left;width:100%;margin-bottom:10px;justify-content:space-between;gap:12px;box-shadow:inset 0 0 0 1px #0003;padding:12px}
+.fk-pick span {min-width:0;overflow-wrap:anywhere}
+.fk-pick small {display:block;margin-top:5px}
+.fk-box .fk-pick svg {width:31%!important;max-width:180px;flex-shrink:0}
+.fk-box button.fk-pick[aria-pressed=true] {background:#242720;color:white;box-shadow:var(--pressed)}
+.fk-box button:focus-visible,.fk-row button:focus-visible{outline:3px solid #087099;outline-offset:3px}
+main .fk-editor button.transfer {background:var(--key);color:var(--ink)}
+button.fk-confirm.MuiButton-root:enabled {background:var(--signal);color:var(--ink);border-color:#45463f}

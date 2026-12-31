@@ -70,3 +70,9 @@ Before using Actual, Target or Deviation, establish what the Home reports. The p
 - During a supervised normal roast, use read-only monitoring of a known profile. Record tempSensor from profile readback, pidSensor, tempAbove, tempBelow, filtered variants, state, device time and setpoint where present. Seek independent confirmation of the sensor mapping. Correlation alone cannot identify the control input.
 - Compare setpoint with the linear estimate from the readback at the same device times, both at knots and between them. Report timing offsets, rounding and residuals by roast phase. Separate preheat and cooling. Repeat on a different curve before generalizing.
 - Keep sensor readings, reported setpoint and estimated recipe values separate. Only present a tracking error when the controlled measurement and reference are established.
+
+## Phase 3 · Verify IKAWA Home start temperature
+
+- [ ] **Check whether the first temperature target can differ from 50 °C.** All 60 bundled templates start at 00:00 and 50 °C. The original editor uses this convention for Home share links. A firmware requirement remains unconfirmed.
+- [ ] **Offline first.** Inspect older saved profiles and exports for other first targets. Distinguish the point at 00:00 from the first editable point and the measured temperature.
+- [ ] **On the Home roaster.** Read the stored profile before changing anything. Compare the original recipe, device readback and observed preheat setpoint. Record any differences before revisiting the editor lock. Track start airflow separately.

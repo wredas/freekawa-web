@@ -320,7 +320,7 @@ export function BlePanel({
     }, [profileCurvePoints, showAirflowOverlay, telemetrySample]);
 
     return (
-        <Paper
+        <Paper id="roaster-connection" tabIndex={-1} aria-label="Roaster connection"
             variant="outlined"
             sx={{
                 p: 2,
@@ -363,6 +363,7 @@ export function BlePanel({
                                 : !enabled || !supported || busy
                         }
                     />
+                    {connected && <>
                     <ActionButton
                         title="Get machine info"
                         label="Info"
@@ -413,6 +414,7 @@ export function BlePanel({
                                 : !connected || busy
                         }
                     />
+                    </>}
                 </Box>
             </Stack>
 
@@ -430,32 +432,10 @@ export function BlePanel({
                 {error && <Alert severity="error">{error}</Alert>}
                 {telemetryError && <Alert severity="warning">{telemetryError}</Alert>}
 
-                <Box
-                    sx={{
-                        borderRadius: 1.5,
-                        p: 1.5,
-                        backgroundColor: cardBg,
-                        border: cardBorder,
-                    }}
-                >
-                    <Stack
-                        spacing={0.5}
-                    >
-                        <Typography variant="body2">
-                            Status: {connected ? "Connected" : "Disconnected"}
-                            {deviceName ? ` to ${deviceName}` : ""}
-                            {busy ? ", working..." : ""}
-                        </Typography>
-                        {(telemetryRunning || profileSourceLabel !== "None") && (
-                            <Typography variant="body2" color="text.secondary">
-                                {telemetryRunning ? "Telemetry active" : "Telemetry idle"}
-                                {profileSourceLabel !== "None"
-                                    ? ` · Reference curve: ${profileSourceLabel}`
-                                    : ""}
-                            </Typography>
-                        )}
-                    </Stack>
-                </Box>
+                {connected && <Typography variant="body2" color="text.secondary">
+                    {deviceName || "IKAWA"} · {telemetryRunning ? "Telemetry active" : "Telemetry idle"}
+                    {profileSourceLabel !== "None" ? " · Reference curve: " + profileSourceLabel : ""}
+                </Typography>}
 
                 {loadedProfileName && (
                     <Box
@@ -646,7 +626,9 @@ export function BlePanel({
                     </Box>
                 )}
 
-                <DiagnosticsPanel log={diagnostics} running={telemetryRunning} />
+                <details className="studio-diagnostics">
+                    <summary>Diagnostics</summary>
+                    <DiagnosticsPanel log={diagnostics} running={telemetryRunning} />
                 <Accordion
                     sx={{ mt: 1 }}
                     defaultExpanded={false}
@@ -679,6 +661,7 @@ export function BlePanel({
                         </Box>
                     </AccordionDetails>
                 </Accordion>
+                </details>
             </Stack>
         </Paper>
     );

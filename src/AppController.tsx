@@ -5,7 +5,7 @@ import { Diagnostics, sendAndRead } from "./ble/diagnostics";
 import { readSample, type LiveSample } from "./ble/temperature";
 import { useEffect, useReducer, useRef, useState } from "react";
 import protobuf from "protobufjs";
-import Badge from "@mui/material/Badge";
+
 import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -362,6 +362,17 @@ export default function App() {
     const [bleSupported] = useState(() => {
         return IkawaBleTransport.isSupported();
     });
+    const [connecting, setConnecting] = useState(false);
+    const [linkLost, setLinkLost] = useState(false);
+    const monitorLink = useRef(false);
+    const showConnection = () => {
+        setActiveTab("roaster");
+        requestAnimationFrame(() => {
+            const panel = document.getElementById("roaster-connection");
+            panel?.focus({preventScroll:true});
+            panel?.scrollIntoView({block:"start"});
+        });
+    };
     const [bleConnected, setBleConnected] = useState(false);
     const [bleBusy, setBleBusy] = useState(false);
     const [bleDeviceName, setBleDeviceName] = useState("");
@@ -502,6 +513,8 @@ export default function App() {
         const client = new IkawaClient(new IkawaBleTransport());
         ikawaClientRef.current = client;
         bleDisconnectCleanupRef.current = client.onDisconnect(() => {
+            if (monitorLink.current) setLinkLost(true);
+            monitorLink.current = false;
             diagnostics.mark("disconnected");
             diagnostics.setCurve();
             setTransferNote("");
@@ -1557,6 +1570,7 @@ export default function App() {
     const handleBleConnect = async () => {
         const client = ikawaClientRef.current;
         if (!client) return;
+        setConnecting(true);
         await queueBleCommand({
             task: async () => {
             const device = await diagnostics.track("picker", () => client.requestDevice());
@@ -1567,6 +1581,8 @@ export default function App() {
             setBleProfileSchema(1);
             setBleTelemetryHistory([]);
             setBleTelemetrySample(null);
+            monitorLink.current = true;
+            setLinkLost(false);
             setBleConnected(true);
             setBleDeviceName(transportState.deviceName || "IKAWA");
             setBleMtu(transportState.mtu);
@@ -1600,7 +1616,7 @@ export default function App() {
                 setBleLastResponse("Connected to roaster.");
             }
             },
-        });
+        }).finally(() => setConnecting(false));
     };
     const handleBleDisconnect = async () => {
         const client = ikawaClientRef.current;
@@ -1608,7 +1624,13 @@ export default function App() {
         stopTelemetryInterval();
         await queueBleCommand({
             task: async () => {
-            await diagnostics.track("disconnect", () => client.disconnect());
+            monitorLink.current = false;
+            try {
+                await diagnostics.track("disconnect", () => client.disconnect());
+            } catch (error) {
+                monitorLink.current = client.isConnected();
+                throw error;
+            }
             setBleConnected(false);
             setBleMtu(null);
             setBleLoadedProfile(null);
@@ -1838,6 +1860,9 @@ export default function App() {
     return (
         <>
             <AppHeader
+                connecting={connecting}
+                lost={linkLost}
+                onConnection={showConnection}
                 connected={bleConnected}
                 available={BLE_DIRECT_SEND_ENABLED && bleSupported}
                 menuAnchorEl={menuAnchorEl}
@@ -1857,18 +1882,7 @@ export default function App() {
                 onChange={(_, value: typeof activeTab) => setActiveTab(value)}
                 sx={{ mb: 2 }}
             >
-                <Tab
-                    value="roaster"
-                    label={
-                        <Badge
-                            color="success"
-                            variant="dot"
-                            invisible={!bleConnected && !bleTelemetryRunning}
-                        >
-                            <span>Roast</span>
-                        </Badge>
-                    }
-                />
+                <Tab label="Roast" value="roaster" />
                 <Tab label="Library" value="library" />
                 <Tab label="Editor" value="editor" />
                 <Tab label="History" value="history" />

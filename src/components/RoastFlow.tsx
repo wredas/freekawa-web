@@ -126,7 +126,7 @@ export function useRoastFlow(p:{
                 <small>Selected recipe</small><h3>{selected?name(selected):"Choose a recipe"}</h3>
                 {selected&&!running&&<Preview recipe={selected}/>}
                 {selected&&<p>{mmss(selected.curve_points.slice(-1)[0]?.x??NaN)} roast · {selected.curve_points.length} temperature points</p>}
-                <p>On roaster (last read) · {connected?loaded?name(loaded):"Read profile to check":"Disconnected"} {loaded&&selected&&(match?" · ✓ Curves match":" · Different curves")}</p>
+                {connected&&<p>On roaster (last read) · {loaded?name(loaded):"Read profile to check"} {loaded&&selected&&(match?" · ✓ Curves match":" · Different curves")}</p>}
                 <div className="fk-row">
                     <button onClick={p.library}>{selected?"Change recipe":"Library"}</button>
                     {selected&&!match&&connected&&<button className="primary" onClick={p.transfer}>Review &amp; send</button>}

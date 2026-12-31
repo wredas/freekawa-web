@@ -73,15 +73,53 @@ body {
     margin-right: 6px;
     background: repeating-linear-gradient(110deg, #df490b 0 3px, transparent 3px 5px);
 }
-.studio-status {
-    display: flex;
-    align-items: center;
-    margin-right: 8px;
-    gap: 4px;
-    letter-spacing: 0;
-    font-size: 11px;
+.studio-header button.studio-status:enabled {
+    --lamp:#a5aba3;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(5px,1.9vw,9px);
+    margin:0 clamp(7px,2.4vw,14px);
+    min-height:44px;
+    width:clamp(125px,36vw,166px);
+    padding:0 4px;
+    background:#22251f;
+    color:#fafbf4;
+    font:clamp(11px,2.9vw,13px) "DM Mono",monospace;
+    white-space:nowrap;
+    letter-spacing:-.025em;
+    border:0;
+    border-radius:7px;
+    cursor:pointer;
+    box-shadow:inset 0 2px 5px #0009,0 1px #fff9;
 }
-.studio-status[data-connected="true"] { color: #155e33 }
+.studio-header button.studio-status:before {
+    content:"";
+    width:10px;height:10px;
+    flex:none;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 25%,#fffc,transparent 42%),var(--lamp);
+    box-shadow:0 0 0 2px #10120f,0 0 8px var(--glow,transparent);
+}
+.studio-header button.studio-status[data-status="Connected"]:enabled {--lamp:#5cec84;--glow:#5cec8477}
+.studio-header button.studio-status[data-status="Link lost"]:enabled {--lamp:#ff5849;--glow:#ff584988}
+.studio-header button.studio-status[data-status="BT unavailable"]:enabled,
+.studio-header button.studio-status[data-status="Connecting"]:enabled {--lamp:#ffc25d;--glow:#ffc25d70}
+@media(prefers-reduced-motion:no-preference){
+    .studio-status[data-status="Connecting"]:before {animation:bt-pulse 1s ease-in-out infinite alternate}
+    @keyframes bt-pulse{to{opacity:.35}}
+}
+@media(max-width:375px){
+    .studio-header .MuiToolbar-root {padding-inline:10px}
+    .studio-header .studio-brand {font-size:4.7vw;line-height:1.2}
+    .studio-header .studio-brand small {font-size:10px;margin-top:4px}
+    .studio-header button.studio-status:enabled {margin-inline:6px;min-width:120px}
+}
+#roaster-connection {scroll-margin-top:12px}
+#roaster-connection:focus-visible {outline:2px solid #087099}
+#roaster-connection .studio-actions:has(.studio-connect){grid-template-columns:1fr}
+.studio-diagnostics summary{cursor:pointer;padding:12px 0}
+.studio-diagnostics > div:first-of-type > h6:first-child {display:none}
 .studio-header button, .studio-keys button, .studio-tabs .MuiTab-root {
     color: var(--ink);
     background: var(--key);
@@ -89,28 +127,19 @@ body {
     min-height: 46px;
 }
 .studio-header button { min-width: 44px }
-.studio-tabs {
-    background: #adada6;
-    padding: 5px;
-    border-radius: 9px;
-    box-shadow: inset 0 2px 3px #0004, 0 1px #fff;
+.studio-tabs .MuiTabs-flexContainer {gap:6px;padding:3px 2px}
+.studio-tabs .MuiTabs-indicator {display:none}
+.studio-tabs button.MuiTab-root:enabled {
+    background:linear-gradient(#f6f6f2,#e9e9e3);
+    box-shadow:inset 0 1px #fff,inset 0 -2px #0002,0 0 0 1px #41423c;
+    border-radius:7px;
+    min-height:48px;
+    font-weight:600;
 }
-.studio-tabs .MuiTabs-flexContainer { gap: 5px }
-.studio-tabs .MuiTabs-indicator { display: none }
-.studio-tabs .MuiTab-root { font-size: 16px }
 .studio-tabs button.Mui-selected.MuiTab-root:enabled {
-    background: var(--ink);
-    color: #fff;
-    box-shadow: var(--pressed);
-}
-.studio-tabs .Mui-selected::before {
-    content: "";
-    position: absolute;
-    left: 12px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--signal);
+    background:var(--signal);
+    color:#221e1a;
+    box-shadow:inset 0 2px 3px #68260050,0 0 0 1px #493525;
 }
 .studio-console {
     padding: clamp(12px, 3vw, 24px);

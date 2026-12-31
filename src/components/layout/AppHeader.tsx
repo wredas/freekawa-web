@@ -1,6 +1,6 @@
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
-import BluetoothIcon from "@mui/icons-material/Bluetooth";
+
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -9,6 +9,9 @@ import MenuIcon from "@mui/icons-material/Menu";
 interface AppHeaderProps {
     connected: boolean;
     available: boolean;
+    connecting: boolean;
+    lost: boolean;
+    onConnection: () => void;
     menuAnchorEl: HTMLElement | null;
     menuOpen: boolean;
     onOpenMenu: (el: HTMLElement) => void;
@@ -20,7 +23,7 @@ interface AppHeaderProps {
 
 export function AppHeader({
     connected,
-    available,
+    available, connecting, lost, onConnection,
     menuAnchorEl,
     menuOpen,
     onOpenMenu,
@@ -29,6 +32,8 @@ export function AppHeader({
     onParseLink,
     parseEnabled,
 }: AppHeaderProps) {
+    const status = connected ? "Connected" : !available ? "BT unavailable"
+        : connecting ? "Connecting" : lost ? "Link lost" : "Disconnected";
     return (
         <AppBar position="static" color="transparent" elevation={0} className="studio-header">
             <Toolbar>
@@ -36,12 +41,11 @@ export function AppHeader({
                     FreeKawa Studio
                     <small>WREDAS</small>
                 </a>
-                <span className="studio-status" role="status" data-connected={connected}>
-                    <BluetoothIcon fontSize="small" />
-                    <span>Bluetooth<br />
-                        {connected ? "Connected" : available ? "Disconnected" : "Unavailable"}
-                    </span>
-                </span>
+                <button className="studio-status" data-status={status}
+                    aria-label={`Bluetooth: ${status}. Show connection panel`}
+                    onClick={onConnection}>
+                    <span role="status" aria-live="polite">{status}</span>
+                </button>
                 <IconButton aria-label="Menu" color="inherit" onClick={(e) => onOpenMenu(e.currentTarget)}>
                     <MenuIcon />
                 </IconButton>

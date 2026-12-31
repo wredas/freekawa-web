@@ -190,3 +190,22 @@ button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
     .studio-actions { width: 60%; grid-template-columns: 1.65fr repeat(4, 1fr); align-items: center }
     .studio-actions > :first-child { grid-column: auto }
 }
+
+/* Roast, local library and batch log */
+.studio-tabs .MuiTab-root {min-width:0;padding:10px 3px;font-size:clamp(12px,3.6vw,16px)}
+.fk-box {border:1px solid #25262040;border-radius:12px;padding:16px;background:#eeeee9;margin-bottom:14px;overflow-wrap:anywhere}
+.fk-box h3,.fk-row h3 {margin:4px 0 8px;font-size:21px}
+.fk-box p {margin:6px 0;font-size:14px}
+.fk-box small,.fk-meters {font:12px "DM Mono",monospace;text-transform:uppercase}
+.fk-row {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.fk-box button,.fk-row button {background:var(--key);color:var(--ink);border:0;box-shadow:var(--relief);border-radius:8px;font:600 15px "Space Grotesk",sans-serif;min-height:44px;padding:8px 14px;cursor:pointer}
+.fk-row .primary {background:var(--signal)}
+.fk-row button:disabled {opacity:.48;cursor:default}
+.fk-row button:active,.fk-box button:active {box-shadow:var(--pressed)}
+.fk-meters {display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:#252723;color:#eee;padding:14px 0;border-radius:8px;margin:12px 0;font-size:11px}
+.fk-meters b {font-size:clamp(18px,4vw,25px);display:block;font-weight:400}
+.fk-meters div:nth-child(n+3) b {color:#ffd084}
+.fk-box summary {cursor:pointer;padding:10px 0}
+.fk-row label {flex:1;min-width:80px;font-size:13px}
+.fk-box :is(input,textarea) {display:block;width:100%;padding:8px;font:16px "DM Mono",monospace;background:#fff9;border:1px solid #0004;border-radius:5px;margin:4px 0 10px}
+@media(max-width:540px){.fk-meters{grid-template-columns:repeat(2,1fr);row-gap:12px}}

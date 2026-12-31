@@ -1,3 +1,4 @@
+import {useRoastFlow} from "./components/RoastFlow";
 import { clock } from "./utils/editor";
 import { editorSnapshot } from "./ble/sessions";
 import { Diagnostics, sendAndRead } from "./ble/diagnostics";
@@ -382,7 +383,7 @@ export default function App() {
     const [bleTelemetryHistory, setBleTelemetryHistory] = useState<
         LiveSample[]
     >([]);
-    const [activeTab, setActiveTab] = useState<"editor" | "roaster">("editor");
+    const [activeTab, setActiveTab] = useState<"editor" | "roaster" | "library" | "history">("roaster");
 
     const stopTelemetryInterval = () => {
         if (bleTelemetryIntervalRef.current !== null) {
@@ -622,6 +623,7 @@ export default function App() {
             setProfileDirty(true);
             setBase64In("");
             setNewProfileModalOpen(false);
+            setActiveTab("editor");
         } catch (err) {
             console.error("Failed to create profile from template:", err);
             setDecodeError("Failed to load selected template.");
@@ -1549,6 +1551,7 @@ export default function App() {
     };
     const handleParseAndClose = () => {
         parseBase64();
+        setActiveTab("editor");
         setParseOpen(false);
     };
     const handleBleConnect = async () => {
@@ -1695,7 +1698,7 @@ export default function App() {
     };
     const handleBleSendProfile = async () => {
         const client = ikawaClientRef.current;
-        if (!client || !profile || !canDirectBleSend || !bleConnected || bleBusy) return;
+        if (flow.locked || !client || !profile || !canDirectBleSend || !bleConnected || bleBusy) return;
         const editor = editorSnapshot(profile as IkawaProfile, tempUnit, snapEnabled);
         await queueBleCommand({
             pauseTelemetry: true,
@@ -1812,6 +1815,26 @@ export default function App() {
         stopTelemetryInterval();
     };
 
+    const flow = useRoastFlow({
+        selected:profile as IkawaProfile | null, loaded:bleLoadedProfile, connected:bleConnected,
+        sample:bleTelemetrySample, running:bleTelemetryRunning,
+        create:newProfile, library:()=>setActiveTab("library"), history:()=>setActiveTab("history"),
+        transfer:()=>setTransferOpen(true),
+        select:(recipe,edit)=>{
+            if (edit) {
+                recipe.device_token=generateDeviceToken();
+                recipe.profile_name=(recipe.profile_name || "Recipe")+" · copy";
+            }
+            lastParsedProfileRef.current=JSON.stringify(recipe);
+            deviceTokenRegeneratedRef.current=false;
+            setProfile(recipe);
+            setProfileDirty(false);
+            setDecodeError(null);
+            setTransferNote("");
+            setActiveTab(edit?"editor":"roaster");
+            window.scrollTo(0,0);
+        }
+    });
     return (
         <>
             <AppHeader
@@ -1831,10 +1854,9 @@ export default function App() {
                 aria-label="Studio"
                 variant="fullWidth"
                 value={activeTab}
-                onChange={(_, value: "editor" | "roaster") => setActiveTab(value)}
+                onChange={(_, value: typeof activeTab) => setActiveTab(value)}
                 sx={{ mb: 2 }}
             >
-                <Tab label="Editor" value="editor" />
                 <Tab
                     value="roaster"
                     label={
@@ -1843,11 +1865,22 @@ export default function App() {
                             variant="dot"
                             invisible={!bleConnected && !bleTelemetryRunning}
                         >
-                            <span>Roaster</span>
+                            <span>Roast</span>
                         </Badge>
                     }
                 />
+                <Tab label="Library" value="library" />
+                <Tab label="Editor" value="editor" />
+                <Tab label="History" value="history" />
             </Tabs>
+            {flow.notice}
+            {activeTab==="library" && flow.library}
+            {activeTab==="history" && flow.history}
+            {activeTab==="roaster" && flow.roast}
+            {activeTab==="editor" && profile && <div className="fk-row">
+                <button onClick={flow.saveRecipe}>Save recipe</button>
+                <button className="primary" onClick={()=>setActiveTab("roaster")}>Use for roast</button>
+            </div>}
 
             {activeTab === "roaster" && (
                 <BlePanel
@@ -1890,6 +1923,7 @@ export default function App() {
                 />
             )}
 
+            {activeTab==="roaster" && flow.last}
             {activeTab === "editor" && !profile && (
                 <WelcomePanel
                     onNewRecipe={newProfile}
@@ -1994,7 +2028,7 @@ export default function App() {
                 bleLastResponse={bleLastResponse}
                 onBleConnect={handleBleConnect}
                 onBleSendProfile={handleBleSendProfile}
-                sendProfileDisabled={!bleConnected || !canDirectBleSend}
+                sendProfileDisabled={flow.locked || !bleConnected || !canDirectBleSend}
             />
         </>
     );

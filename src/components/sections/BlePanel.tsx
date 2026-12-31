@@ -1,3 +1,4 @@
+import {clock} from "../../utils/editor";
 import type { Diagnostics } from "../../ble/diagnostics";
 import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import BluetoothIcon from "@mui/icons-material/Bluetooth";
@@ -279,7 +280,7 @@ export function BlePanel({
                     max: xMax,
                     title: {
                         display: true,
-                        text: "Recipe Time (s)",
+                        text: "Recipe time (mm:ss)",
                     },
                     ticks: {
                         callback: (value: string | number) => {
@@ -524,7 +525,7 @@ export function BlePanel({
                     >
                         <MetricCard
                             label="Roast Time"
-                            value={`${telemetrySample.roastTimeSeconds.toFixed(1)}s`}
+                            value={telemetrySample.validClock ? clock(Math.round(telemetrySample.roastTimeSeconds)*10) : "—"}
                         />
                         <MetricCard
                             label="Airflow Actual"

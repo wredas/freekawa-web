@@ -13,6 +13,7 @@ export function readSample(status?: RawStatusPayload) {
     if (!status || !sample) return null;
     return {
         ...sample,
+        validClock: status.time != null && /^\d+$/.test(String(status.time)) && Number.isSafeInteger(Number(status.time)),
         beanTempC: temperature(status.tempBelow),
         setpointC: temperature(status.setpoint),
     };

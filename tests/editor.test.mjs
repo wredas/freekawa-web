@@ -23,3 +23,24 @@ test("undo keeps regenerated session token, with history bounded to 50",()=>{
     assert.equal(state.profile.device_token,"new");
     assert.equal(Array.from({length:60},(_,i)=>edit(1900+i)).reduce(appReducer,state).history.past.length,50);
 });
+
+import { clock, parseClock, insertion } from "../src/utils/editor.ts";
+
+test("the time editor accepts mm:ss or compact digits without losing tenths",()=>{
+    assert.equal(parseClock("0435"),2750);
+    assert.equal(parseClock("4:35"),2750);
+    assert.equal(parseClock("00:59,9"),599);
+    for(const n of [0,599,600,2750,2999,7200]) assert.equal(parseClock(clock(n)),n);
+    for(const s of ["", "4:60","12345","-123","1:2","1:20.33"]) assert.ok(Number.isNaN(parseClock(s)));
+});
+test("curve insertion stays strictly inside the selected segment after snapping",()=>{
+    const points=[{x:0},{x:600},{x:1230}];
+    assert.deepEqual(insertion(points,727,true),{index:2,x:730});
+    assert.deepEqual(insertion(points,599,false),{index:1,x:599});
+    for(const t of [-1,0,596,600,1229,1300,NaN]) assert.equal(insertion(points,t,true),null);
+});
+test("a sustained key press is one reversible edit",()=>{
+    const state=[{type:"hold",active:true},edit(1810),edit(1820),edit(1830),{type:"hold",active:false}].reduce(appReducer,start);
+    assert.deepEqual(appReducer(state,undo).profile,start.profile);
+    assert.equal(state.history.past.length,1);
+});

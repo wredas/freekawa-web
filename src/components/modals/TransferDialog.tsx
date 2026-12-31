@@ -10,16 +10,13 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 
-interface OpenInAppDialogProps {
+interface TransferDialogProps {
     open: boolean;
+    recipeName: string;
+    summary: string;
     onClose: () => void;
-    openInAppUrl: string;
-    openInAppSource: string;
-    homeExportEnabled: boolean;
-    homeExportReason?: string;
     bleEnabled: boolean;
     bleSupported: boolean;
     bleConnected: boolean;
@@ -31,8 +28,6 @@ interface OpenInAppDialogProps {
     onBleConnect: () => void;
     onBleSendProfile: () => void;
     sendProfileDisabled: boolean;
-    onCopyUrl: () => void;
-    onOpenInApp: () => void;
 }
 
 function SectionCard({
@@ -70,13 +65,9 @@ function SectionCard({
     );
 }
 
-export function OpenInAppDialog({
-    open,
+export function TransferDialog({
+    open, recipeName, summary,
     onClose,
-    openInAppUrl,
-    openInAppSource,
-    homeExportEnabled,
-    homeExportReason,
     bleEnabled,
     bleSupported,
     bleConnected,
@@ -88,31 +79,29 @@ export function OpenInAppDialog({
     onBleConnect,
     onBleSendProfile,
     sendProfileDisabled,
-    onCopyUrl,
-    onOpenInApp,
-}: OpenInAppDialogProps) {
+}: TransferDialogProps) {
     const canShowBle = bleEnabled && bleSupported;
     const actionButtonSx = { minHeight: 56 };
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-            <DialogTitle>Send Or Export</DialogTitle>
+        <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+            <DialogTitle>Transfer recipe</DialogTitle>
             <DialogContent>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                    Choose how to use the current profile.
+                    Connecting does not send anything. Confirm below to replace the recipe on your roaster.
                 </Typography>
 
                 <Box
                     sx={{
                         display: "grid",
-                        gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+                        gridTemplateColumns: "minmax(0,1fr)",
                         gap: 2,
                         alignItems: "start",
                     }}
                 >
                     <SectionCard
-                        title="Direct Roaster"
-                        subtitle="Send the current profile directly to the connected IKAWA Home roaster."
+                        title={recipeName}
+                        subtitle={summary}
                     >
                         <Stack spacing={1.5}>
                             {!bleEnabled && (
@@ -209,67 +198,6 @@ export function OpenInAppDialog({
                         </Stack>
                     </SectionCard>
 
-                    <SectionCard
-                        title="Legacy Export"
-                        subtitle="Export a legacy share link for the IKAWA Home app."
-                    >
-                        <Stack spacing={1.5}>
-                            <TextField
-                                label="Share Link"
-                                value={openInAppUrl}
-                                fullWidth
-                                variant="outlined"
-                                size="small"
-                                inputProps={{ readOnly: true }}
-                            />
-
-                            <Typography variant="caption" color="text.secondary">
-                                IKAWA Home imports links from this editor as Legacy recipes.
-                            </Typography>
-
-                            {!homeExportEnabled && homeExportReason && (
-                                <Alert severity="info">
-                                    {homeExportReason}
-                                </Alert>
-                            )}
-
-                            <Box
-                                sx={{
-                                    display: "grid",
-                                    gridTemplateColumns: {
-                                        xs: "1fr",
-                                        sm: "1fr 1fr",
-                                    },
-                                    gap: 1.5,
-                                }}
-                            >
-                                <Button
-                                    variant="outlined"
-                                    onClick={onCopyUrl}
-                                    sx={actionButtonSx}
-                                >
-                                    Copy Link
-                                </Button>
-                                <Button
-                                    variant="contained"
-                                    onClick={onOpenInApp}
-                                    disabled={!homeExportEnabled}
-                                    sx={actionButtonSx}
-                                >
-                                    Open In App
-                                </Button>
-                            </Box>
-
-                            {openInAppSource && (
-                                <Typography
-                                    variant="caption"
-                                    color="text.secondary"
-                                >
-                                    Link source: {openInAppSource}
-                                </Typography>
-                            )}
-                        </Stack>
-                    </SectionCard>
                 </Box>
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -7,6 +7,7 @@ const emptyHistory = { past: [] as Draft[], future: [] as Draft[], grouped: fals
 export interface AppState {
     history: typeof emptyHistory;
     recipeRevision: number;
+    holding: boolean;
     snapEnabled: boolean;
     newProfileModalOpen: boolean;
     messageType: MessageType;
@@ -36,19 +37,15 @@ export interface AppState {
     parseOpen: boolean;
     tempUnit: "C" | "F";
     menuAnchorEl: HTMLElement | null;
-    shareBase: string;
     profileDirty: boolean;
-    lastParsedWasPro: boolean;
-    isDownsampledForHome: boolean;
     proConvertModalOpen: boolean;
-    openInAppModalOpen: boolean;
-    openInAppUrl: string;
-    openInAppSource: string;
+    transferOpen: boolean;
 }
 
 export const initialAppState: AppState = {
     history: emptyHistory,
     recipeRevision: 0,
+    holding: false,
     snapEnabled: true,
     newProfileModalOpen: false,
     messageType: null,
@@ -65,17 +62,13 @@ export const initialAppState: AppState = {
     parseOpen: false,
     tempUnit: "C",
     menuAnchorEl: null,
-    shareBase: "https://share.ikawa.support/profile_home/?",
     profileDirty: false,
-    lastParsedWasPro: false,
-    isDownsampledForHome: true,
     proConvertModalOpen: false,
-    openInAppModalOpen: false,
-    openInAppUrl: "",
-    openInAppSource: "",
+    transferOpen: false,
 };
 
 export type AppAction =
+    | {type:"hold"; active:boolean}
     | { type: "edit"; value: StateUpdater<Draft> }
     | { type: "undo" | "redo" }
     | {
@@ -90,11 +83,13 @@ export type AppAction =
 
 export function appReducer(state: AppState, action: AppAction): AppState {
     switch (action.type) {
+        case "hold":
+            return { ...state, holding:action.active, history:{...state.history, grouped:false} };
         case "edit": {
             if (!state.profile) return state;
             const profile = typeof action.value === "function" ? action.value(state.profile) : action.value;
             const { past, grouped } = state.history;
-            const dragging = state.draggingIdx !== null || state.draggingAirIdx !== null;
+            const dragging = state.holding || state.draggingIdx !== null || state.draggingAirIdx !== null;
             return { ...state, profile, history: {
                 past: dragging && grouped ? past : [...past.slice(-49), state.profile],
                 future: [], grouped: dragging,
@@ -117,7 +112,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         }
         case "setField": {
             if (action.key === "profile" && typeof action.value !== "function") {
-                state = { ...state, history: emptyHistory, recipeRevision: state.recipeRevision + 1 };
+                state = { ...state, history: emptyHistory, holding:false, recipeRevision: state.recipeRevision + 1 };
             }
             if ((action.key === "draggingIdx" || action.key === "draggingAirIdx") && action.value === null) {
                 state = { ...state, history: { ...state.history, grouped: false } };

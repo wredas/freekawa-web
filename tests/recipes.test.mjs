@@ -79,3 +79,18 @@ test('picker shows roast time excluding cooldown and peak target before drop', (
     for (const t of templates)
         assert.match(templateSummary(schema, t.roastProfileLink), /^Roast time \d+:\d{2} · Peak target \d+\.\d °C$/, t.name);
 });
+
+import { mapProfileToDeviceProfile } from "@freekawa/ikawa-home-protocol";
+test("original Home URLs still decode for direct device mapping without link generation",()=>{
+    for (const template of templates) {
+        const token=template.roastProfileLink.split("?").at(-1);
+        const data=decode(base64ToUint8Array("https://share.ikawa.support/profile_home/?"+token));
+        const end=data.curvePoints.at(-1).x;
+        const mapped=mapProfileToDeviceProfile({
+            version:1,profileName:template.name,curvePoints:data.curvePoints,
+            airflowPoints:alignLastAirflowPoint(data.annotations,data.curvePoints),
+            cooldownPoints:normalized(data.metaPoints,end),metadata:{}
+        },{schema:1});
+        assert.ok(mapped,template.name);
+    }
+});

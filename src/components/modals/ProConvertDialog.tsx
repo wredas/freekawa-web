@@ -21,18 +21,17 @@ export function ProConvertDialog({
             <DialogTitle>Pro Profile Detected</DialogTitle>
             <DialogContent>
                 <Typography variant="body1" sx={{ mb: 2 }}>
-                    This looks like a Pro share link. To open it in the Home
-                    app, it needs to be downsampled to Home-compatible limits
-                    (max 7 temp points, max 3 airflow points, 50°C start).
+                    Keep the original points or simplify this recipe to a 50°C start,
+                    up to 7 temperature points and 3 airflow points. Simplifying changes the curve.
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                    Click “Convert Pro → Home” to apply the conversion.
+                    Review the result before sending it to the roaster.
                 </Typography>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose}>View Recipe</Button>
+                <Button onClick={onClose}>Keep original</Button>
                 <Button variant="contained" onClick={onConvert}>
-                    Convert Pro → Home
+                    Simplify recipe
                 </Button>
             </DialogActions>
         </Dialog>

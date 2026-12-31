@@ -56,42 +56,91 @@
     overflow:hidden;
 }
 .curve-plot canvas {touch-action:none}
-.point-row {grid-template-columns:44px minmax(0,1fr) 44px minmax(58px,19%) 44px}
-.point-row span {text-align:center;font:14px "DM Mono",monospace}
-.point-row button:nth-child(-n+3),.trim button {font-size:25px}
+.fk-toolbar strong {overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fk-toolbar {margin-bottom:10px}
+.meters {
+    display:grid;grid-template-columns:repeat(3,1fr);
+    font:clamp(16px,4.6vw,24px) "DM Mono",monospace;text-align:center;
+    padding:6px 0 8px;margin-bottom:12px;
+}
+.meters div+div {border-left:1px solid #c2c3bd}
+.meters small,.reading small,.data-row small {
+    display:block;font:11px "DM Mono",monospace;
+    letter-spacing:.08em;text-transform:uppercase;
+}
+.meters small {color:#50544c}
+.curve-modes {grid-template-columns:1fr 1fr .85fr;gap:8px}
+.fk-editor button.view-key {display:flex;align-items:center;justify-content:center;gap:6px}
+.view-key svg {font-size:19px}
+.curve-plot {margin:10px 0;height:clamp(180px,calc(100svh - 580px),375px)}
 .trims {
     background:#232621;color:#fafaf7;
-    border-radius:9px;padding:12px;
-    margin-top:14px;gap:22px;grid-template-columns:1fr 1fr;
+    border-radius:9px;padding:10px;gap:24px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
 }
-.trim {grid-template-columns:44px 1fr 44px;text-align:center}
-.trim button {color:var(--ink)}
+.trim {grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;text-align:center}
+.trim button,.point-row button:nth-child(-n+3) {font-size:25px;color:var(--ink)}
 .trim button:disabled {opacity:.55}
-.trim small {display:block;text-transform:uppercase;font:11px "DM Mono",monospace;letter-spacing:.11em}
-.trim output {font:clamp(21px,3vw,30px) "DM Mono",monospace;letter-spacing:-.05em;color:var(--trace)}
-.curve-note {font-size:14px;margin:10px 0 0;color:#575952;text-align:center}
-.curve-note span {display:block;font:12px "DM Mono",monospace;margin-top:4px}
+.trim .reading,.trim .reading:disabled,.trim .reading:enabled:active {
+    background:none;color:#f5f6ef;box-shadow:none;opacity:1;
+    font:clamp(18px,4vw,27px) "DM Mono",monospace;letter-spacing:-.05em;
+}
+.reading output {color:var(--trace)}
+.point-row {grid-template-columns:44px minmax(0,1fr) 44px minmax(58px,19%) 44px;margin-top:12px}
+.point-row span {text-align:center;font:14px "DM Mono",monospace}
+.curve-note {font-size:13px;margin:9px 0;color:#575952;text-align:center}
+.fk-editor .transfer {background:#ff733a;width:100%;margin-top:8px}
 .fk-details {background:#fafaf6;padding:0 14px;border-radius:8px;margin-bottom:10px}
 .fk-details[open] {padding-bottom:12px;overflow:auto}
 .fk-details summary {cursor:pointer;padding:15px 0;font-weight:500}
+.data-grid {margin:8px 0;overflow:auto;max-height:clamp(222px,calc(100svh - 470px),480px)}
+.data-row {display:grid;grid-template-columns:38px 1fr 1fr 44px;align-items:center;gap:6px;padding:5px 3px;text-align:center;font:13px "DM Mono",monospace}
+.data-row:first-child {position:sticky;top:0;background:#e9e9e4;z-index:1}
+.data-row button {font:15px "DM Mono",monospace}
+.data-row button:disabled {opacity:.72}
+.number-entry {background:#e9e9e4;padding:22px;width:min(330px,75vw)}
+.number-entry label {display:grid;gap:10px;font-weight:500}
+.number-entry input {width:100%;padding:12px;background:#232621;border:0;border-radius:6px;color:#ff8755;font:26px "DM Mono",monospace}
+.number-entry div {display:flex;gap:12px}
+.number-entry button {border:none;border-radius:6px;flex:1;min-height:44px;box-shadow:var(--relief);font:500 16px "Space Grotesk";color:var(--ink);cursor:pointer}
+.number-entry button[type=submit] {background:#ff733a}
+.number-entry button:disabled {opacity:.5}
+.number-entry p {font:13px "DM Mono",monospace}
 .MuiDialog-paperFullScreen .fk-editor {min-height:100%;margin:0;border-radius:0;display:flex;flex-direction:column;padding: max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.MuiDialog-paperFullScreen .curve-plot {flex:1 0 195px}
+.MuiDialog-paperFullScreen .curve-plot {flex:1 0 155px}
+.MuiDialog-paperFullScreen .data-grid {max-height:none;flex:1 0 200px}
 @media(max-width:600px){
-    .trims{grid-template-columns:1fr;gap:10px}
-    .trim div{display:flex;align-items:center;justify-content:space-evenly;gap:4px}
+    .trims {grid-template-columns:1fr;gap:7px;padding:8px}
+    .trim .reading {display:flex;justify-content:space-evenly;align-items:center}
     .point-row,.fk-toolbar{gap:7px}
     .point-row span{font-size:12px}
     .curve-modes button{font-size:14px}
+    body:has(.fk-editor) .studio-header .MuiToolbar-root {min-height:57px}
+    body:has(.fk-editor) main .studio-tabs {margin-bottom:8px}
+    main.MuiContainer-root:has(.fk-editor) {padding:0 9px}
+    .fk-editor {padding:10px}
+    .meters {padding:3px 0;margin-bottom:10px}
 }
 @media(max-width:365px){
-    .trim div{display:block}
+    .trim .reading {display:grid}
     .point-row{grid-template-columns:40px 1fr 40px 50px 40px}
+    .curve-modes .view-key svg {display:none}
 }
 @media(orientation:landscape) and (max-height:550px) and (min-width:620px){
-    .MuiDialog-paperFullScreen .fk-editor {display:grid;grid-template-columns:minmax(0,1fr) 282px;grid-template-rows:auto auto 1fr auto;gap:12px}
-    .MuiDialog-paperFullScreen .curve-plot {grid-column:1;grid-row:2/5;height:100%;margin:0}
-    .MuiDialog-paperFullScreen .trims {grid-template-columns:1fr;margin:0;gap:10px}
+    .MuiDialog-paperFullScreen .fk-editor {display:grid;grid-template-columns:minmax(0,1fr) 282px;grid-template-rows:auto auto 1fr auto;gap:10px}
+    .MuiDialog-paperFullScreen .curve-plot,.MuiDialog-paperFullScreen .data-grid {grid-column:1;grid-row:2/5;height:100%;margin:0}
+    .MuiDialog-paperFullScreen .trims {grid-template-columns:1fr;gap:9px}
     .MuiDialog-paperFullScreen .point-row{gap:6px}
     .MuiDialog-paperFullScreen .point-row span{font-size:12px}
-    .MuiDialog-paperFullScreen .fk-toolbar {margin:0}
+    .MuiDialog-paperFullScreen .fk-toolbar,.MuiDialog-paperFullScreen .meters {margin:0;padding:0}
+    .MuiDialog-paperFullScreen .meters {font-size:17px}
+}
+@media(max-width:600px) and (max-height:760px){
+    .fk-editor .curve-plot {height:clamp(128px,calc(100svh - 539px),200px);margin:7px 0}
+    .fk-toolbar,.fk-editor .meters {margin-bottom:6px}
+    .fk-editor .meters {padding:0}
+    .fk-editor .meters small {font-size:10px}
+    .fk-editor .curve-note {margin:6px 0 0;font-size:12px}
+    .fk-editor .point-row {margin-top:8px}
+    .fk-editor .trims {padding:6px 8px;gap:6px}
 }

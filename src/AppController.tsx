@@ -1,3 +1,4 @@
+import { clock } from "./utils/editor";
 import { editorSnapshot } from "./ble/sessions";
 import { Diagnostics, sendAndRead } from "./ble/diagnostics";
 import { readSample, type LiveSample } from "./ble/temperature";
@@ -25,7 +26,6 @@ import {
 import {
     normalizeBase64String,
     base64ToUint8Array,
-    uint8ArrayToBase64,
 } from "./utils/base64";
 import {
     calculateMetaPoints,
@@ -35,7 +35,6 @@ import {
     derivePointsFromWire,
 } from "./utils/points";
 import { generateDeviceToken } from "./utils/deviceToken";
-import { toProtoProfile } from "./utils/encode";
 import { isProLikeProfile } from "./utils/detect";
 import {
     downsampleCurvePoints,
@@ -53,9 +52,8 @@ import { useChartDrag } from "./hooks/useChartDrag";
 import { ParseDialog } from "./components/modals/ParseDialog";
 import { NewProfileDialog } from "./components/modals/NewProfileDialog";
 import { ProConvertDialog } from "./components/modals/ProConvertDialog";
-import { OpenInAppDialog } from "./components/modals/OpenInAppDialog";
+import { TransferDialog } from "./components/modals/TransferDialog";
 import { AppHeader } from "./components/layout/AppHeader";
-import { OpenInAppFab } from "./components/layout/OpenInAppFab";
 import { WelcomePanel } from "./components/sections/WelcomePanel";
 import { ProfileEditor } from "./components/sections/ProfileEditor";
 import { BLE_DIRECT_SEND_ENABLED } from "./ble/constants";
@@ -79,7 +77,6 @@ import {
 } from "./app/reducer";
 import {
     selectMenuOpen,
-    selectProfileDirty,
     selectTempUnitLabel,
 } from "./app/selectors";
 // removed unused FormControl/Select imports
@@ -314,14 +311,9 @@ export default function App() {
         parseOpen,
         tempUnit,
         menuAnchorEl,
-        shareBase,
         profileDirty,
-        lastParsedWasPro,
-        isDownsampledForHome,
         proConvertModalOpen,
-        openInAppModalOpen,
-        openInAppUrl,
-        openInAppSource,
+        transferOpen,
     } = state;
 
     const setField =
@@ -350,17 +342,11 @@ export default function App() {
     const setParseOpen = setField("parseOpen");
     const setTempUnit = setField("tempUnit");
     const setMenuAnchorEl = setField("menuAnchorEl");
-    const setShareBase = setField("shareBase");
     const setProfileDirty = setField("profileDirty");
-    const setLastParsedWasPro = setField("lastParsedWasPro");
-    const setIsDownsampledForHome = setField("isDownsampledForHome");
     const setProConvertModalOpen = setField("proConvertModalOpen");
-    const setOpenInAppModalOpen = setField("openInAppModalOpen");
-    const setOpenInAppUrl = setField("openInAppUrl");
-    const setOpenInAppSource = setField("openInAppSource");
+    const setTransferOpen = setField("transferOpen");
 
     const chartRef = useRef<any>(null);
-    const lastParsedRef = useRef<string | null>(null);
     const lastParsedProfileRef = useRef<string | null>(null);
     const parseInputRef = useRef<HTMLInputElement | null>(null);
     const deviceTokenRegeneratedRef = useRef(false);
@@ -505,10 +491,6 @@ export default function App() {
         setProfile,
     });
 
-    const isProfileDirtyNow = () => {
-        return selectProfileDirty(profile, lastParsedProfileRef.current);
-    };
-
     useEffect(() => {
         protobuf.load(PROTO_PATH).then((r) => {
             setMessageType(r.lookupType("ikawa.IkawaProfile"));
@@ -634,13 +616,10 @@ export default function App() {
             };
 
             setProfile(p);
-            setShareBase("https://share.ikawa.support/profile_home/?");
             setDecodeError(null);
             lastParsedProfileRef.current = null;
             deviceTokenRegeneratedRef.current = false;
             setProfileDirty(true);
-            setLastParsedWasPro(false);
-            setIsDownsampledForHome(true);
             setBase64In("");
             setNewProfileModalOpen(false);
         } catch (err) {
@@ -671,20 +650,6 @@ export default function App() {
         if (!messageType) return;
         try {
             const rawInput = (input ?? base64In).trim();
-            // capture share base from input URL if present
-            try {
-                const u = new URL(rawInput);
-                if (u.origin.includes("share.ikawa.support")) {
-                    const base = `${u.origin}${u.pathname}?`;
-                    setShareBase(base);
-                    const isPro = u.pathname.includes("/profile/");
-                    setLastParsedWasPro(isPro);
-                    setIsDownsampledForHome(!isPro);
-                    if (isPro) setProConvertModalOpen(true);
-                }
-            } catch (_) {
-                // not a URL
-            }
             const res = tryParseInputToObject(rawInput);
             const obj = res.obj as Record<string, any>;
 
@@ -765,17 +730,11 @@ export default function App() {
             // update the input box with the normalized (clean) base64 for clarity
             setBase64In(res.normalizedB64 || "");
             setDecodeError(null);
-            lastParsedRef.current = res.normalizedB64 || rawInput;
             lastParsedProfileRef.current = JSON.stringify(normalized);
             deviceTokenRegeneratedRef.current = false;
             setProfileDirty(false);
-            // If input wasn't a Pro URL, infer Pro-ness from payload shape
-            if (!rawInput.includes("share.ikawa.support/profile/?")) {
-                const proLike = isProLikeProfile(normalized);
-                setLastParsedWasPro(proLike);
-                setIsDownsampledForHome(!proLike);
-                if (proLike) setProConvertModalOpen(true);
-            }
+            const proLike = rawInput.includes("share.ikawa.support/profile/?") || isProLikeProfile(normalized);
+            setProConvertModalOpen(proLike);
         } catch (e) {
             const msg = String(e);
             const hint =
@@ -807,40 +766,6 @@ export default function App() {
                 // ignore
             }
         }
-    };
-
-    const encodeProfileRaw = (
-        p: Record<string, any> | null,
-        opts: Record<string, any> = {},
-    ) => {
-        if (!p || !messageType) return null;
-        try {
-            const maybe = messageType.fromObject(
-                toProtoProfile(p, opts) || {},
-            );
-            const buf = messageType.encode(maybe).finish();
-            return uint8ArrayToBase64(buf);
-        } catch (_) {
-            return null;
-        }
-    };
-
-    const getEncodedToken = () => {
-        const dirtyNow = isProfileDirtyNow();
-        const b64 = encodeProfileRaw(profile, { stripMetadata: false });
-        if (!b64)
-            return {
-                token: lastParsedRef.current || null,
-                source: "original (encode failed)",
-            };
-        if (
-            lastParsedRef.current &&
-            !dirtyNow &&
-            b64 === lastParsedRef.current
-        ) {
-            return { token: lastParsedRef.current, source: "original" };
-        }
-        return { token: b64, source: "re-encoded" };
     };
 
     const points =
@@ -958,7 +883,7 @@ export default function App() {
                 label: `Temp (${tempUnitLabel})`,
                 data: numericPoints.map((p: any) => ({
                     x: p.x / 10,
-                    y: tempToDisplayInt(p.y / 10),
+                    y: tempToDisplay(p.y / 10),
                 })),
                 // parsing enabled so Chart.js uses the provided x/y values (seconds/°C)
                 parsing: true,
@@ -1190,7 +1115,7 @@ export default function App() {
         if (idx === 0) return;
         let secs = Number(secVal);
         if (Number.isNaN(secs)) return;
-        secs = Math.round(secs);
+
         const raw = Math.round(secs * 10);
 
         updateCurvePoint(idx, "x", raw);
@@ -1200,7 +1125,7 @@ export default function App() {
         if (idx === 0) return;
         let displayVal = Number(degVal);
         if (Number.isNaN(displayVal)) return;
-        if (snapEnabled) displayVal = Math.round(displayVal);
+
         const celsius = displayToTempC(displayVal);
         const raw = Math.round(celsius * 10);
         updateCurvePoint(idx, "y", raw);
@@ -1214,7 +1139,7 @@ export default function App() {
         if (idx === 0 && source !== "meta") return;
         let secs = Number(secVal);
         if (Number.isNaN(secs)) return;
-        secs = Math.round(secs);
+
         const raw = Math.round(secs * 10);
         updateAirflowPoint(idx, "x", raw, source);
     };
@@ -1316,7 +1241,8 @@ export default function App() {
                           x:
                               i === lastAnnotationIndex
                                   ? lastCurveX
-                                  : Math.min(rawX, maxRawX),
+                                  : Math.max(Number(p.annotations[i-1]?.x ?? 0)+1,
+                                      Math.min(rawX, maxRawX, Number(p.annotations[i+1]?.x ?? maxRawX)-1)),
                           y: Math.max(0, Math.min(rawY, MAX_AIRFLOW_RAW)),
                       }
                     : pt,
@@ -1470,20 +1396,6 @@ export default function App() {
         editProfile(p);
     };
 
-    const downloadEncoded = () => {
-        if (!messageType) {
-            alert("Schema not loaded yet — try again in a moment.");
-            return;
-        }
-        const res = getEncodedToken();
-        if (!res?.token) return;
-        const base = shareBase || "https://share.ikawa.support/profile_home/?";
-        const url = `${base}${res.token}`;
-        setOpenInAppUrl(url);
-        setOpenInAppSource(res.source);
-        setOpenInAppModalOpen(true);
-    };
-
     const convertProToHome = () => {
         if (!profile) return;
         const p = { ...profile };
@@ -1534,58 +1446,54 @@ export default function App() {
             _cooldownMinEnforced: true,
         };
         setProfile(next);
-        setShareBase("https://share.ikawa.support/profile_home/?");
-        setLastParsedWasPro(false);
-        setIsDownsampledForHome(true);
         setProConvertModalOpen(false);
     };
 
-    const validateProfile = ({
-        enforceHomeAirflowPointLimit,
-    }: {
-        enforceHomeAirflowPointLimit: boolean;
-    }): string[] => {
+    const validateProfile = (): string[] => {
         const errs: string[] = [];
         const cp = profile?.curve_points || [];
         const ap = profile?.annotations || [];
         if (cp.length > MAX_TEMP_POINTS)
             errs.push(`Too many temperature points (max ${MAX_TEMP_POINTS})`);
-        if (enforceHomeAirflowPointLimit && ap.length > MAX_AIRFLOW_POINTS)
-            errs.push(`Too many airflow points (max ${MAX_AIRFLOW_POINTS})`);
         const maxRawX = MAX_ROAST_SECONDS * 10;
         cp.forEach((pt: any, i: number) => {
+            if (i && pt.x <= cp[i-1].x) errs.push("Temperature times must increase.");
             if (Number(pt.x) < 0 || Number(pt.x) > maxRawX)
                 errs.push(
-                    `Temp point ${i} time out of range (0 - ${MAX_ROAST_SECONDS}s)`,
+                    `Temp point ${i+1} time out of range (00:00–12:00)`,
                 );
             if (Number(pt.y) < 0 || Number(pt.y) > MAX_RAW_Y)
                 errs.push(
-                    `Temp point ${i} temperature out of range (0 - ${MAX_TEMP_CELSIUS}°C)`,
+                    `Temp point ${i+1} temperature out of range (0 - ${MAX_TEMP_CELSIUS}°C)`,
                 );
         });
         ap.forEach((pt: any, i: number) => {
+            if (i && pt.x <= ap[i-1].x) errs.push("Airflow times must increase.");
             if (Number(pt.x) < 0 || Number(pt.x) > maxRawX)
                 errs.push(
-                    `Airflow point ${i} time out of range (0 - ${MAX_ROAST_SECONDS}s)`,
+                    `Airflow point ${i+1} time out of range (00:00–12:00)`,
                 );
             if (Number(pt.y) < 0 || Number(pt.y) > MAX_AIRFLOW_RAW)
                 errs.push(
-                    `Airflow point ${i} value out of range (0 - ${MAX_AIRFLOW_RAW})`,
+                    `Airflow point ${i+1} value out of range (0 - ${MAX_AIRFLOW_RAW})`,
                 );
         });
         const mp = profile?.meta_points || [];
         const enforceMinCooldown = Boolean(profile?._cooldownMinEnforced);
+        if (!cp.length || !ap.length || !mp.length) errs.push("Temperature, airflow and cooling points are required.");
+        if ([...cp,...ap,...mp].some(pt => !Number.isFinite(pt.x) || !Number.isFinite(pt.y)))
+            errs.push("Check missing point values.");
         if (mp[0]?.x !== undefined) {
             if (Number(mp[0].x) < 0 || Number(mp[0].x) > maxRawX)
                 errs.push(
-                    `Cooldown airflow time out of range (0 - ${MAX_ROAST_SECONDS}s)`,
+                    `Cooldown airflow time out of range (00:00–12:00)`,
                 );
             if (enforceMinCooldown) {
                 const minMetaX =
                     (cp[cp.length - 1]?.x ?? 0) + MIN_COOLDOWN_SECONDS * 10;
                 if (Number(mp[0].x) < minMetaX)
                     errs.push(
-                        `Cooldown airflow must be at least ${MIN_COOLDOWN_SECONDS}s after final temp point`,
+                        `Cooldown airflow must be at least 01:10 after final temp point`,
                     );
                 if (
                     Number(mp[0].y) < META_AIRFLOW_MIN_RAW ||
@@ -1599,37 +1507,14 @@ export default function App() {
                 (cp[cp.length - 1]?.x ?? 0) + MAX_COOLDOWN_SECONDS * 10;
             if (Number(mp[0].x) > maxMetaX)
                 errs.push(
-                    `Cooldown airflow must be within ${MAX_COOLDOWN_SECONDS}s of final temp point`,
+                    `Cooldown airflow must be within 03:00 of final temp point`,
                 );
         }
         return errs;
     };
 
-    const directValidationErrors = profile
-        ? validateProfile({ enforceHomeAirflowPointLimit: false })
-        : [];
-    const homeValidationErrors = profile
-        ? validateProfile({ enforceHomeAirflowPointLimit: true })
-        : [];
-    const homeOnlyValidationErrors = homeValidationErrors.filter(
-        (error) => !directValidationErrors.includes(error),
-    );
-    const validationErrors = directValidationErrors;
-    const isValid = validationErrors.length === 0;
-    const canDirectBleSend = Boolean(profile) && isValid;
-    const canOpenInHome =
-        Boolean(profile) &&
-        homeValidationErrors.length === 0 &&
-        (!lastParsedWasPro || isDownsampledForHome);
-    const openInAppDisabled = !profile || (!canDirectBleSend && !canOpenInHome);
-    const homeExportReason =
-        lastParsedWasPro && !isDownsampledForHome
-            ? "This profile can be sent directly to the roaster, but IKAWA Home export still requires Pro → Home conversion because the share-link format expects Home limits and a 50C start."
-            : homeOnlyValidationErrors.length > 0
-              ? `This profile can still be sent directly to the roaster, but IKAWA Home export is blocked: ${homeOnlyValidationErrors[0]}`
-            : !isValid
-              ? "Fix the profile validation errors before exporting or sending."
-              : "";
+    const validationErrors = profile ? validateProfile() : [];
+    const canDirectBleSend = Boolean(profile) && validationErrors.length === 0;
     const overlayProfile = bleLoadedProfile;
     const overlayProfileSourceLabel = bleLoadedProfile
         ? `Roaster${bleLoadedProfile.profile_name ? `: ${bleLoadedProfile.profile_name}` : ""}`
@@ -1657,27 +1542,14 @@ export default function App() {
         setWireFallbackAvailable(false);
         setWireFallbackGuess(null);
         setProfile(null);
-        lastParsedRef.current = null;
         lastParsedProfileRef.current = null;
         deviceTokenRegeneratedRef.current = false;
         setProfileDirty(false);
-        setLastParsedWasPro(false);
-        setIsDownsampledForHome(true);
         setProConvertModalOpen(false);
     };
     const handleParseAndClose = () => {
         parseBase64();
         setParseOpen(false);
-    };
-    const handleCopyOpenInAppUrl = () => {
-        if (openInAppUrl) {
-            navigator.clipboard.writeText(openInAppUrl);
-        }
-    };
-    const handleOpenInAppUrl = () => {
-        if (openInAppUrl) {
-            window.open(openInAppUrl, "_blank");
-        }
     };
     const handleBleConnect = async () => {
         const client = ikawaClientRef.current;
@@ -1816,7 +1688,6 @@ export default function App() {
             metadata: { ...(bleLoadedProfile.metadata || {}) },
         } as IkawaProfile);
         setProfileDirty(false);
-        setLastParsedWasPro(isProLikeProfile(bleLoadedProfile as IkawaProfile));
         setDecodeError(null);
         setWireFallbackAvailable(false);
         setWireFallbackGuess(null);
@@ -1824,7 +1695,7 @@ export default function App() {
     };
     const handleBleSendProfile = async () => {
         const client = ikawaClientRef.current;
-        if (!client || !profile) return;
+        if (!client || !profile || !canDirectBleSend || !bleConnected || bleBusy) return;
         const editor = editorSnapshot(profile as IkawaProfile, tempUnit, snapEnabled);
         await queueBleCommand({
             pauseTelemetry: true,
@@ -1954,7 +1825,7 @@ export default function App() {
                 onParseLink={() => setParseOpen(true)}
                 parseEnabled={Boolean(messageType)}
             />
-        <Container component="main" maxWidth="lg" sx={{ mt: 2, pb: 12 }}>
+        <Container component="main" maxWidth="lg" sx={{ mt: 1, pb: 3 }}>
             <Tabs
                 className="studio-tabs"
                 aria-label="Studio"
@@ -2030,8 +1901,6 @@ export default function App() {
             {activeTab === "editor" && profile && (
                     <ProfileEditor
                         profile={profile}
-                        lastParsedWasPro={lastParsedWasPro}
-                        isDownsampledForHome={isDownsampledForHome}
                         key={state.recipeRevision}
                         setProfile={editProfile}
                         undo={() => dispatch({type:"undo"})}
@@ -2053,7 +1922,6 @@ export default function App() {
                         points={points}
                         displayAirflowPoints={displayAirflowPoints}
                         maxRoastSeconds={MAX_ROAST_SECONDS}
-                        maxTempDisplay={tempToDisplayInt(MAX_TEMP_CELSIUS)}
                         addPoint={addPoint}
                         addAirflowPoint={addAirflowPoint}
                         setPointTimeSeconds={setPointTimeSeconds}
@@ -2066,21 +1934,13 @@ export default function App() {
                         airflowPercentToRaw={airflowPercentToRaw}
                         updateAirflowPoint={updateAirflowPoint}
                         removeAirflowPoint={removeAirflowPoint}
-                        isValid={isValid}
                         validationErrors={validationErrors}
-                        canDirectBleSend={canDirectBleSend}
-                        canOpenInHome={canOpenInHome}
-                        homeExportReason={homeExportReason}
+                        reviewTransfer={() => setTransferOpen(true)}
+                        beginHold={() => dispatch({type:"hold", active:true})}
+                        endHold={() => dispatch({type:"hold", active:false})}
                     />
             )}
             </Container>
-            {activeTab === "editor" && (
-                <OpenInAppFab
-                    onClick={downloadEncoded}
-                    disabled={openInAppDisabled}
-                />
-            )}
-
             <ParseDialog
                 open={parseOpen}
                 onClose={() => setParseOpen(false)}
@@ -2115,13 +1975,15 @@ export default function App() {
                 }}
             />
 
-            <OpenInAppDialog
-                open={openInAppModalOpen}
-                onClose={() => setOpenInAppModalOpen(false)}
-                openInAppUrl={openInAppUrl}
-                openInAppSource={openInAppSource}
-                homeExportEnabled={canOpenInHome}
-                homeExportReason={homeExportReason}
+            <TransferDialog
+                open={transferOpen}
+                recipeName={profile?.profile_name || "Untitled recipe"}
+                summary={profile ? [
+                    clock(profile.curve_points?.at(-1)?.x) + " roast",
+                    (profile.curve_points?.length || 0) + " temperature points",
+                    (profile.annotations?.length || 0) + " airflow points",
+                ].join(" · ") : ""}
+                onClose={() => setTransferOpen(false)}
                 bleEnabled={BLE_DIRECT_SEND_ENABLED}
                 bleSupported={bleSupported}
                 bleConnected={bleConnected}
@@ -2133,8 +1995,6 @@ export default function App() {
                 onBleConnect={handleBleConnect}
                 onBleSendProfile={handleBleSendProfile}
                 sendProfileDisabled={!bleConnected || !canDirectBleSend}
-                onCopyUrl={handleCopyOpenInAppUrl}
-                onOpenInApp={handleOpenInAppUrl}
             />
         </>
     );

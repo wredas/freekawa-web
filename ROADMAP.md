@@ -76,3 +76,8 @@ Before using Actual, Target or Deviation, establish what the Home reports. The p
 - [ ] **Check whether the first temperature target can differ from 50 °C.** All 60 bundled templates start at 00:00 and 50 °C. The original editor uses this convention for Home share links. A firmware requirement remains unconfirmed.
 - [ ] **Offline first.** Inspect older saved profiles and exports for other first targets. Distinguish the point at 00:00 from the first editable point and the measured temperature.
 - [ ] **On the Home roaster.** Read the stored profile before changing anything. Compare the original recipe, device readback and observed preheat setpoint. Record any differences before revisiting the editor lock. Track start airflow separately.
+
+## Backlog · IKAWA PRO profiles (low priority)
+
+- [ ] Review the [official PRO library](https://www.ikawacoffee.com/pro-sample-roaster-profiles/) and classify profiles by control sensor (inlet, exhaust or unknown), batch size, preheat and manual stop requirements. Compare 50 g inlet profiles with Home curves and look for paired inlet and exhaust logs.
+- [ ] Audit the existing PRO import before enabling adapted recipes for roasting. Simplifying points does not translate exhaust targets into inlet targets. Keep proposed PRO library entries reference-only until compatibility is verified on Home hardware.

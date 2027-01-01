@@ -40,8 +40,8 @@ body {
     --signal: #ff692d;
     --ink: #232520;
     --key: #efefe9;
-    --relief: 0 0 0 1.5px #45463f, inset 0 1px #ffffff80, inset 0 -2px #28291e22, 0 1px 0 1.5px #fff9;
-    --pressed: 0 0 0 1.5px #45463f, inset 0 2px 3px #0003;
+    --relief: 0 0 0 1px #45463f, 0 2px 0 1px #45463f, inset 0 2px #ffffff70, 0 3px 3px #20211720;
+    --pressed: 0 0 0 1px #45463f, 0 0 0 1px #45463f, inset 0 2px 3px #0003, 0 1px 1px #20211712;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect filter='url(%23n)' width='100%25' height='100%25' opacity='.12'/%3E%3C/svg%3E");
 }
 .studio-header .MuiToolbar-root {
@@ -131,7 +131,7 @@ body {
 .studio-tabs .MuiTabs-indicator {display:none}
 .studio-tabs button.MuiTab-root:enabled {
     background:linear-gradient(#f6f6f2,#e9e9e3);
-    box-shadow:inset 0 1px #fff,inset 0 -2px #0002,0 0 0 1px #41423c;
+    box-shadow:var(--relief);
     border-radius:7px;
     min-height:48px;
     font-weight:600;
@@ -165,22 +165,14 @@ body {
     background: var(--key);
     color: #201b16;
 }
-/* FK–01 B: a narrow seam with no floating shadow. */
+/* Connection controls */
 .studio-actions button.MuiButton-root:enabled:not(.studio-connect) {
     background: var(--key);
     border-color: transparent;
 }
-:is(.studio-header, .studio-keys, .studio-tabs, .studio-actions) button:enabled,
+:is(.studio-keys, .studio-actions) button:enabled,
 button.MuiButton-contained:enabled {
     box-shadow: var(--relief);
-    transition: box-shadow 90ms, transform 90ms;
-    touch-action: manipulation;
-}
-:is(.studio-header, .studio-keys, .studio-tabs, .studio-actions) button:enabled:active,
-button.MuiButton-contained:enabled:active {
-    transform: translateY(1px);
-    box-shadow: var(--pressed);
-    transition: none;
 }
 button.MuiButton-contained:disabled { box-shadow: none }
 button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
@@ -230,7 +222,7 @@ button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
 .fk-box button,.fk-row button {background:var(--key);color:var(--ink);border:0;box-shadow:var(--relief);border-radius:8px;font:600 15px "Space Grotesk",sans-serif;min-height:44px;padding:8px 14px;cursor:pointer}
 .fk-row .primary {background:var(--signal)}
 .fk-row button:disabled {opacity:.48;cursor:default}
-.fk-row button:active,.fk-box button:active {box-shadow:var(--pressed)}
+
 .fk-meters {display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:#252723;color:#eee;padding:14px 0;border-radius:8px;margin:12px 0;font-size:11px}
 .fk-meters b {font-size:clamp(18px,4vw,25px);display:block;font-weight:400}
 .fk-meters div:nth-child(n+3) b {color:#ffd084}
@@ -303,3 +295,22 @@ button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
 .fk-box button:focus-visible,.fk-row button:focus-visible{outline:3px solid #087099;outline-offset:3px}
 main .fk-editor button.transfer {background:var(--key);color:var(--ink)}
 button.fk-confirm.MuiButton-root:enabled {background:var(--signal);color:var(--ink);border-color:#45463f}
+
+/* Soft keys. Selected controls stay seated, and readouts remain stationary. */
+:is(.studio-keys,.studio-actions,.studio-tabs,.fk-box,.fk-row,.fk-editor,.number-entry) button:enabled:not(.reading,.fk-pick,[aria-pressed=true],[aria-selected=true]),
+button.MuiButton-contained:enabled {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+:is(.studio-keys,.studio-actions,.studio-tabs,.fk-box,.fk-row,.fk-editor,.number-entry) button:enabled:not(.reading,.fk-pick,[aria-pressed=true],[aria-selected=true]):active,
+button.MuiButton-contained:enabled:active {
+    box-shadow: var(--pressed);
+    transition-duration: 45ms;
+}
+@media (prefers-reduced-motion:no-preference) {
+    :is(.studio-keys,.studio-actions,.studio-tabs,.fk-box,.fk-row,.fk-editor,.number-entry) button:enabled:not(.reading,.fk-pick,[aria-pressed=true],[aria-selected=true]):active,
+    button.MuiButton-contained:enabled:active {
+        transform: translateY(2px);
+    }
+}

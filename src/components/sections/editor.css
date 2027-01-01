@@ -21,14 +21,12 @@
     font: 500 15px "Space Grotesk",sans-serif;
     cursor:pointer;
     box-shadow: var(--relief);
-    transition: box-shadow 90ms,transform 90ms;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select:none;
     user-select:none;
 }
 .fk-editor button:disabled { opacity:.42; box-shadow:0 0 0 1px #999; cursor:default }
-.fk-editor button:enabled:active { box-shadow:var(--pressed); transform:translateY(1px);transition:none }
 .fk-editor button:focus-visible { outline:3px solid #087099;outline-offset:3px }
 .fk-toolbar,.curve-modes,.point-row,.trims,.trim {
     display:grid;

@@ -1,4 +1,4 @@
-import {copyEntry,copyName,LibraryConflict,saveEntry} from "../utils/library";
+import {copyEntry,copyName,type Entry,nameError,NameConflict,upgradeLibrary,LibraryConflict,saveEntry} from "../utils/library";
 import {generateDeviceToken} from "../utils/deviceToken";
 import {Trace,Unlinked} from "./RecordingView";
 import {useEffect, useState} from "react";
@@ -7,11 +7,16 @@ import {advance, development, nextStep, sameSettings, type Batch} from "../utils
 import {clock} from "../utils/editor";
 import type {LiveSample} from "../ble/temperature";
 
-type Store = {recipes:Recipe[], batches:Batch[]};
+type Store = {recipes:Entry[], batches:Batch[]};
 const key = "fk01.roastFlow.v1";
 function read():Store {
     const data = JSON.parse(localStorage.getItem(key) || '{"recipes":[],"batches":[]}');
     if (!Array.isArray(data.recipes) || !Array.isArray(data.batches)) throw Error();
+    if(data.recipes.length && data.recipes.every((r:Recipe)=>Array.isArray(r.curve_points))){
+        data.recipes=upgradeLibrary(data.recipes);
+        localStorage.setItem(key,JSON.stringify(data));
+    }
+    if(!data.recipes.every((e:Entry)=>e.id && e.recipe))throw Error();
     return data;
 }
 const name = (p:Recipe|null) => p?.profile_name || (p?"Untitled recipe":"Unknown profile");
@@ -67,12 +72,12 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
     </article>
 }
 
-function EditorActions({draft,recipes,valid,save,roast}:{
-    draft:Recipe; recipes:Recipe[]; valid:boolean; save:(variant?:string)=>boolean; roast:()=>void;
+function EditorActions({draft,recipes,ownId,valid,save,roast}:{
+    draft:Recipe; recipes:Entry[]; ownId?:string; valid:boolean; save:(variant?:string)=>boolean; roast:()=>void;
 }){
     const [variant,setVariant]=useState<string|null>(null);
     if(variant!==null){
-        const taken=recipes.some(r=>(r.profile_name||"").trim().toLowerCase()===variant.trim().toLowerCase());
+        const taken=nameError(recipes,variant);
         return <form className="fk-box" onSubmit={e=>{
             e.preventDefault();
             if(valid && !taken && variant.trim() && save(variant))setVariant(null);
@@ -80,22 +85,24 @@ function EditorActions({draft,recipes,valid,save,roast}:{
             <label>New recipe name
                 <input autoFocus required value={variant} onChange={e=>setVariant(e.target.value)}/>
             </label>
-            {taken&&<p role="status">That name is already in Library. Choose another.</p>}
+            {taken&&<p role="status">{taken}</p>}
             <div className="fk-row">
-                <button className="primary" disabled={!valid||taken||!variant.trim()}>Save as new recipe</button>
+                <button className="primary" disabled={!valid||!!taken}>Save as new recipe</button>
                 <button type="button" onClick={()=>setVariant(null)}>Cancel</button>
             </div>
         </form>;
     }
+    const problem=nameError(recipes,draft.profile_name,ownId);
     return <div className="fk-row">
-        <button className="primary" disabled={!valid} onClick={()=>save()}>Save</button>
+        {problem&&<div role="status">{problem} Change Coffee name in Recipe details &amp; settings or use Save as…</div>}
+        <button className="primary" disabled={!valid||!!problem} onClick={()=>save()}>Save</button>
         <button disabled={!valid} onClick={()=>setVariant(copyName(recipes,draft))}>Save as…</button>
         <button disabled={!valid} onClick={roast}>Use for roast →</button>
     </div>;
 }
 
 export function useRoastFlow(p:{
-    source:string|null; setSource:(s:string|null)=>void;
+    source:Entry|null; setSource:(s:Entry)=>void;
     recordingId?:string; storageError:boolean;
     supported:boolean; busy:boolean; valid:boolean; connect:()=>void; startLive:()=>void;
     editor:()=>void; importLink:()=>void; roast:()=>void;
@@ -124,7 +131,7 @@ export function useRoastFlow(p:{
             localStorage.setItem(key,JSON.stringify(next));
             setData(next); notify(notice);return true;
         }catch(error){
-            notify(error instanceof LibraryConflict
+            notify(error instanceof NameConflict?error.message:error instanceof LibraryConflict
                 ?"Library changed. Reopen the recipe or use Save as… to keep your edits."
                 :"Could not save. Check browser storage.");
             return false;
@@ -134,18 +141,26 @@ export function useRoastFlow(p:{
         if(!selected)return false;
         const draft=variant?copyEntry(selected,variant,generateDeviceToken()):selected;
         const source=variant?null:p.source;
-        if(!persist(s=>({...s,recipes:saveEntry(s.recipes,draft,source)}),"Recipe saved in Library."))return false;
-        if(variant)p.select(draft,true);
-        p.setSource(JSON.stringify(draft));
+        let saved:Entry;
+        if(!persist(s=>{
+            const result=saveEntry(s.recipes,draft,source);
+            saved=result.entry;
+            return {...s,recipes:result.recipes};
+        },"Recipe saved in Library."))return false;
+        if(variant || draft.profile_name!==saved!.recipe.profile_name)
+            p.select(structuredClone(saved!.recipe),true);
+        p.setSource(saved!);
         pick(null);
         return true;
     }
     function duplicate(original:Recipe){
-        let copy:Recipe|null=null;
+        let id:string;
         if(persist(s=>{
-            copy=copyEntry(original,copyName(s.recipes,original),generateDeviceToken());
-            return {...s,recipes:saveEntry(s.recipes,copy,null)};
-        },"Duplicate selected in Library."))pick(copy);
+            const copy=copyEntry(original,copyName(s.recipes,original),generateDeviceToken());
+            const result=saveEntry(s.recipes,copy,null);
+            id=result.entry.id;
+            return {...s,recipes:result.recipes};
+        },"Duplicate selected in Library."))pick(id!);
     }
     function saveBatch(b:Batch){
         return persist(s=>({...s,batches:[b,...s.batches.filter(i=>i.when!==b.when)].sort((a,b)=>b.when-a.when)}),"Batch saved on this device.");
@@ -161,14 +176,14 @@ export function useRoastFlow(p:{
         setBatch(first?{...b,fc:b.elapsed}:batch?{...b,end:"Marked cooling"}:b);
     }
     const match=selected && loaded && loaded.curve_points.length>0 && sameSettings(selected,loaded);
-    const select=(r:Recipe,edit=false,library=false)=>{
+    const select=(r:Recipe,edit=false,library?:Entry)=>{
         if (selected && (edit || JSON.stringify(selected)!==JSON.stringify(r))
-            && !data?.recipes.some(saved=>JSON.stringify(saved)===JSON.stringify(selected))
+            && !data?.recipes.some(saved=>JSON.stringify(saved.recipe)===JSON.stringify(selected))
             && !confirm("Replace the unsaved editor recipe? Cancel to save it first.")) return;
         notify("");
         pick(null);
         p.select(structuredClone(r),edit);
-        if(library)p.setSource(JSON.stringify(r));
+        if(library)p.setSource(library);
     };
     const review=(b:Batch,i:number)=><Review primary={i===0} key={b.when} batch={b} save={saveBatch} repeat={r=>select(r)}/>;
     useEffect(()=>{
@@ -181,15 +196,14 @@ export function useRoastFlow(p:{
         valid:p.valid,matches:!!match,running,ticks,batch,end:loaded?.curve_points.slice(-1)[0]?.x});
     const live=["resume","watch","crack","cooling"].includes(step);
     const recipes=data?.recipes??[];
-    const [picked,pick]=useState<Recipe|null>(null);
+    const [picked,pick]=useState<string|null>(null);
     useEffect(()=>pick(null),[selected]);
-    const keyToSelect=picked?JSON.stringify(picked):p.source??JSON.stringify(selected);
-    const chosen=recipes.find(r=>JSON.stringify(r)===keyToSelect)??recipes[0];
+    const chosen=recipes.find(e=>e.id===(picked??p.source?.id))??recipes[0];
     const canChoose=!!chosen;
     return {
         locked:!!batch&&!batch.end,
         notice:p.storageError?<div role="alert">Live recording failed. Check browser storage and reload before the next roast.</div>:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
-        editorActions:selected&&<EditorActions draft={selected} recipes={recipes} valid={p.valid}
+        editorActions:selected&&<EditorActions ownId={p.source?.id} draft={selected} recipes={recipes} valid={p.valid}
             save={saveRecipe} roast={()=>{p.roast();window.scrollTo(0,0)}}/>,
         roast:batch?.end?<div>
             <Review key={batch.when} pending primary={false} batch={batch} repeat={()=>{}}
@@ -255,14 +269,14 @@ export function useRoastFlow(p:{
             <div className="fk-row"><h3>Choose recipe</h3>{canChoose&&<button onClick={p.create}>+ New recipe</button>}</div>
             <article className="fk-box">
                 {!canChoose?<><h3>Your library is empty</h3><p>{selected?"Save your current recipe or start from a template.":"Pick a starting profile, then adjust it in Editor."}</p></>:
-                recipes.map((r,i)=><button key={i} className="fk-pick" aria-pressed={r===chosen} onClick={()=>pick(r)}>
-                    <span><strong>{r===chosen?"✓ ":""}{name(r)}</strong><small>{mmss(r.curve_points.slice(-1)[0]?.x??NaN)} roast</small></span>
+                recipes.map(({id,recipe:r})=><button key={id} className="fk-pick" aria-pressed={id===chosen.id} onClick={()=>pick(id)}>
+                    <span><strong>{id===chosen.id?"✓ ":""}{name(r)}</strong><small>{mmss(r.curve_points.slice(-1)[0]?.x??NaN)} roast</small></span>
                     <Preview recipe={r}/>
                 </button>)}
                 <div className="fk-row">
-                    {canChoose?<><button className="primary" onClick={()=>select(chosen,false,true)}>Use recipe →</button>
-                        <button onClick={()=>select(chosen,true,true)}>Edit</button>
-                        <button onClick={()=>duplicate(chosen)}>Duplicate</button></>:
+                    {canChoose?<><button className="primary" onClick={()=>select(chosen.recipe,false,chosen)}>Use recipe →</button>
+                        <button onClick={()=>select(chosen.recipe,true,chosen)}>Edit</button>
+                        <button onClick={()=>duplicate(chosen.recipe)}>Duplicate</button></>:
                         selected?<button className="primary" onClick={()=>saveRecipe()}>Save current recipe</button>:
                         <button className="primary" onClick={p.create}>Choose template →</button>}
                     {!canChoose&&selected&&<button onClick={p.create}>New recipe</button>}

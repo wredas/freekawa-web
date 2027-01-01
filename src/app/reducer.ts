@@ -1,3 +1,4 @@
+import type {Entry} from "../utils/library";
 import type { MessageType } from "../types/protobuf";
 
 export type StateUpdater<T> = T | ((prev: T) => T);
@@ -7,7 +8,7 @@ const emptyHistory = { past: [] as Draft[], future: [] as Draft[], grouped: fals
 export interface AppState {
     history: typeof emptyHistory;
     recipeRevision: number;
-    librarySource: string | null;
+    librarySource: Entry | null;
     holding: boolean;
     snapEnabled: boolean;
     newProfileModalOpen: boolean;

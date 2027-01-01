@@ -1857,7 +1857,7 @@ export default function App() {
         source:state.librarySource,
         setSource:(original)=>{
             setField("librarySource")(original);
-            lastParsedProfileRef.current=original;
+            lastParsedProfileRef.current=JSON.stringify(original.recipe);
             deviceTokenRegeneratedRef.current=false;
             setProfileDirty(false);
         },

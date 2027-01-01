@@ -106,6 +106,9 @@ body {
 .studio-header button.studio-status[data-status="BT unavailable"]:enabled,
 .studio-header button.studio-status[data-status="Connecting"]:enabled {--lamp:#ffc25d;--glow:#ffc25d70}
 @media(prefers-reduced-motion:no-preference){
+    .studio-status[data-status="Connected"]:before {
+        transition:background-color 160ms ease-out,box-shadow 180ms ease-out;
+    }
     .studio-status[data-status="Connecting"]:before {animation:bt-pulse 1s ease-in-out infinite alternate}
     @keyframes bt-pulse{to{opacity:.35}}
 }
@@ -314,3 +317,41 @@ button.MuiButton-contained:enabled:active {
         transform: translateY(2px);
     }
 }
+
+/* Only a user-marked cooling event gets this tint. Recipe time alone
+   cannot confirm that the roaster has entered cooling. */
+.fk-marked-cooling .fk-meters {background:#203236}
+.fk-marked-cooling .fk-meters div:nth-child(n+3) b {color:#b4e2e8}
+@media (prefers-reduced-motion:no-preference) {
+    .fk-reveal-curve svg {animation:fk-light-up 180ms ease-out}
+    .fk-reveal-curve::after {
+        content:"";
+        position:absolute;
+        top:50%;
+        left:50%;
+        width:min(38%,136px);
+        aspect-ratio:1;
+        transform:translate(-50%,-50%);
+        border-radius:50%;
+        pointer-events:none;
+        box-shadow:0 0 0 3px #babcb3;
+        background:url("./assets/chamber.webp") center / cover no-repeat;
+        animation:fk-glass-out 180ms ease-out forwards;
+    }
+    @media(min-width:800px){.fk-reveal-curve::after{left:75%}}
+    .fk-reveal-dev .fk-meters div:nth-child(n+3) {animation:fk-light-up 160ms ease-out}
+    .fk-reveal-cooling .fk-meters {animation:fk-cool-panel 220ms ease-out}
+    .fk-reveal-cooling .fk-meters div:nth-child(n+3) b {animation:fk-cool-figures 220ms ease-out}
+    @keyframes fk-light-up {from{opacity:.35}to{opacity:1}}
+    @keyframes fk-glass-out {from{opacity:.85}to{opacity:0;visibility:hidden}}
+    @keyframes fk-cool-panel {from{background-color:#252723}}
+    @keyframes fk-cool-figures {from{color:#ffd084}}
+}
+.fk-bt-help {width:min(390px,92vw);padding:0;border:1px solid #52554c;border-radius:14px;color:var(--ink);background:#efefe9;box-shadow:inset 0 1px white,0 12px 40px #0004}
+.fk-bt-help::backdrop {background:#15181280}
+.fk-bt-help section {padding:22px}
+.fk-bt-help small {font:12px "DM Mono",monospace;letter-spacing:.08em}
+.fk-bt-help h2 {margin:8px 0 12px;font-size:24px;line-height:1.15;letter-spacing:-.04em}
+.fk-bt-help p {font-size:15px;line-height:1.4;margin:12px 0}
+.fk-bt-help input {width:100%;padding:8px;font-size:16px}
+.fk-bt-help .fk-row {margin-bottom:0}

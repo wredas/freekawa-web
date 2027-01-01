@@ -2,7 +2,7 @@ import chamber from "../assets/chamber.webp";
 import {copyEntry,copyName,type Entry,nameError,NameConflict,upgradeLibrary,LibraryConflict,saveEntry} from "../utils/library";
 import {generateDeviceToken} from "../utils/deviceToken";
 import {Trace,Unlinked} from "./RecordingView";
-import {useEffect, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import type {IkawaProfile as Recipe} from "../types/profile";
 import {advance, development, nextStep, sameSettings, type Batch} from "../utils/roastLog";
 import {clock} from "../utils/editor";
@@ -196,6 +196,26 @@ export function useRoastFlow(p:{
     const step=nextStep({selected:!!selected,connected,supported:p.supported,busy:p.busy,
         valid:p.valid,matches:!!match,running,ticks,batch,end:loaded?.curve_points.slice(-1)[0]?.x});
     const live=["resume","watch","crack","cooling"].includes(step);
+    // This hook stays mounted across tabs. Animate only a change of state,
+    // never a tab remount, a timer tick or an edit to a curve point.
+    const screen=useRef<HTMLElement|null>(null);
+    const bindScreen=(node:HTMLElement|null)=>{screen.current=node};
+    const hasRecipe=!!selected;
+    const marked=batch?.fc!=null;
+    const cooling=batch?.end==="Marked cooling";
+    const previous=useRef({hasRecipe,marked,cooling});
+    useLayoutEffect(()=>{
+        const before=previous.current;
+        previous.current={hasRecipe,marked,cooling};
+        const panel=screen.current;
+        if(!panel)return;
+        if(hasRecipe&&!before.hasRecipe&&panel.classList.contains("fk-selected"))
+            panel.classList.add("fk-reveal-curve");
+        if(marked&&!before.marked&&panel.classList.contains("fk-live"))
+            panel.classList.add("fk-reveal-dev");
+        if(cooling&&!before.cooling)panel.classList.add("fk-reveal-cooling");
+        return ()=>panel.classList.remove("fk-reveal-curve","fk-reveal-dev","fk-reveal-cooling");
+    },[hasRecipe,marked,cooling]);
     const recipes=data?.recipes??[];
     const [picked,pick]=useState<string|null>(null);
     useEffect(()=>pick(null),[selected]);
@@ -206,11 +226,11 @@ export function useRoastFlow(p:{
         notice:p.storageError?<div role="alert">Live recording failed. Check browser storage and reload before the next roast.</div>:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
         editorActions:selected&&<EditorActions ownId={p.source?.id} draft={selected} recipes={recipes} valid={p.valid}
             save={saveRecipe} roast={()=>{p.roast();window.scrollTo(0,0)}}/>,
-        roast:batch?.end?<div>
+        roast:batch?.end?<div ref={bindScreen} className={cooling?"fk-marked-cooling":undefined}>
             <Review key={batch.when} pending primary={false} batch={batch} repeat={()=>{}}
                 save={b=>{if(saveBatch(b)){setBatch(null);p.history();window.scrollTo(0,0)}}}/>
             <div className="fk-row"><button onClick={()=>{if(confirm("Discard batch details? Live readings will remain in History."))setBatch(null)}}>Discard details</button></div>
-        </div>:live?<article className="fk-box">
+        </div>:live?<article ref={bindScreen} className="fk-box fk-live">
             <small>{batch?.end|| (running?"Live log":"Log paused")} · {name(batch?batch.recipe:loaded)}</small>
             {batch&&<Metrics batch={batch}/>}
                 <div className="fk-row">
@@ -238,7 +258,7 @@ export function useRoastFlow(p:{
                 </div>
                 <h1>What are we roasting?</h1>
                 <p>Choose a recipe to see its curve and roast time.</p>
-            </div>:<div className="studio-screen fk-selected">
+            </div>:<div ref={bindScreen} className="studio-screen fk-selected">
                 <small>Selected recipe</small><h1>{name(selected)}</h1>
                 <Preview recipe={selected}/>
                 <p>{mmss(selected.curve_points.slice(-1)[0]?.x??NaN)} roast · {selected.curve_points.length} temperature points</p>

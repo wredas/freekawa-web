@@ -18,7 +18,7 @@ export function RoastExport({batch,dirty}:{batch:Batch;dirty:boolean}){
     const [busy,setBusy]=useState(false);
     const [notice,setNotice]=useState<string[]>([]);
     async function save(kind:"roast"|"recipe"|"csv"){
-        const stem="FreeKawa-"+new Date(batch.when).toISOString().replace(/[:.]/g,"-");
+        const stem="ROASTWORKS-"+new Date(batch.when).toISOString().replace(/[:.]/g,"-");
         setBusy(true);
         setNotice([]);
         try{

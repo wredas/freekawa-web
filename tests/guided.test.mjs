@@ -58,7 +58,7 @@ test("every suggestion explains the source and the limits of the match",()=>{
     assert.match(ref.reason,/Anaerobic · Heirloom/);
     assert.match(ref.caveat,/Medium.*Light/);
     assert.equal(base.source,"IKAWA Home template");
-    assert.match(base.reason,/FreeKawa.*Bright & fruity.*Light/);
+    assert.match(base.reason,/ROASTWORKS.*Bright & fruity.*Light/);
     assert.match(base.caveat,/Anaerobic.*Heirloom/);
     assert.equal(find({}).length,1);
     const four=find({process:"Honey",fermentation:"Anaerobic",variety:"Heirloom",goal:"Bright & fruity"});

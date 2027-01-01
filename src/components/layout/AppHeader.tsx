@@ -19,7 +19,7 @@ export function AppHeader({
     const help=useRef<HTMLDialogElement>(null);
     const [copy,setCopy]=useState<"idle"|"done"|"manual">("idle");
     const unavailable=!available && !connected;
-    const url=new URL(import.meta.env.BASE_URL,window.location.origin).href;
+    const url=new URL(import.meta.env.BASE_URL+"roastworks/",window.location.origin).href;
     async function copyAddress(){
         try{
             await navigator.clipboard.writeText(url);
@@ -30,8 +30,8 @@ export function AppHeader({
         <>
         <AppBar position="static" color="transparent" elevation={0} className="studio-header">
             <Toolbar>
-                <a className="studio-brand" href={import.meta.env.BASE_URL}>
-                    FreeKawa Studio
+                <a className="studio-brand" href={url}>
+                    ROASTWORKS
                     <small>WREDAS</small>
                 </a>
                 <button className="studio-status" data-status={status}
@@ -53,11 +53,11 @@ export function AppHeader({
                     <li>Download <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
                         target="_blank" rel="noopener noreferrer">Bluefy from the App Store</a>.</li>
                     <li>Tap <strong>Copy link</strong> below.</li>
-                    <li>Paste the link into Bluefy’s address bar and open FreeKawa Studio.</li>
+                    <li>Paste the link into Bluefy’s address bar and open ROASTWORKS.</li>
                 </ol>
                 <p>On a computer, try Chrome or Edge.</p>
                 <p>You can still create and edit recipes here. Saved recipes stay in this browser.</p>
-                {copy==="manual"&&<input aria-label="Studio link" readOnly value={url} onFocus={e=>e.target.select()}/>}
+                {copy==="manual"&&<input aria-label="ROASTWORKS link" readOnly value={url} onFocus={e=>e.target.select()}/>}
                 <div role="status">{copy==="done"?"Link copied. Paste it in Bluefy.":copy==="manual"?"Select and copy the link above.":""}</div>
                 <div className="fk-row">
                     <button className="primary" onClick={copyAddress}>Copy link</button>

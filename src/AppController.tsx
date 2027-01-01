@@ -1872,7 +1872,7 @@ export default function App() {
         <Container component="main" maxWidth="lg" sx={{ mt: 1, pb: 3 }}>
             <Tabs
                 className="studio-tabs"
-                aria-label="Studio"
+                aria-label="ROASTWORKS"
                 variant="fullWidth"
                 value={activeTab}
                 onChange={(_, value: typeof activeTab) => setActiveTab(value)}
@@ -1982,6 +1982,11 @@ export default function App() {
                         endHold={() => dispatch({type:"hold", active:false})}
                     />
             )}
+            <footer className="rw-credit">
+                ROASTWORKS by WREDAS · Based on{" "}
+                <a href="https://github.com/tylergunderson/freekawa-web" target="_blank" rel="noopener noreferrer">FreeKawa</a>
+                {" "}by Tyler Gunderson
+            </footer>
             </Container>
             <ParseDialog
                 open={parseOpen}

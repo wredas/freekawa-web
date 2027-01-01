@@ -2,15 +2,15 @@
   "name": "freekawa-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Reference web app for IKAWA Home profile editing, direct Bluetooth control, and live roast telemetry.",
+  "description": "ROASTWORKS by WREDAS, an IKAWA Home roasting app based on FreeKawa.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tylergunderson/freekawa-web.git"
+    "url": "https://github.com/wredas/freekawa-web.git"
   },
-  "homepage": "https://github.com/tylergunderson/freekawa-web#readme",
+  "homepage": "https://wredas.github.io/freekawa-web/roastworks/",
   "bugs": {
-    "url": "https://github.com/tylergunderson/freekawa-web/issues"
+    "url": "https://github.com/wredas/freekawa-web/issues"
   },
   "scripts": {
     "dev": "vite",

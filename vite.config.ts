@@ -22,6 +22,7 @@ export default defineConfig(async () => {
         plugins: [react()],
         build: {
             rollupOptions: {
+                input: ["index.html", "roastworks/index.html"],
                 plugins: analyzePlugins,
             },
         },

@@ -38,7 +38,7 @@ function Plot({run,rows,fc}:{run:Recording;rows:Reading[];fc:number|null}){
         <button onClick={()=>{
             const url=URL.createObjectURL(new Blob([JSON.stringify({run,rows})],{type:"application/json"}));
             const a=document.createElement("a");
-            a.href=url;a.download="FreeKawa-"+run.start+".json";a.click();
+            a.href=url;a.download="ROASTWORKS-"+run.start+".json";a.click();
             setTimeout(()=>URL.revokeObjectURL(url),30000);
         }}>Export readings (JSON)</button>
     </>;

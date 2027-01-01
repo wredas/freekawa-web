@@ -77,7 +77,7 @@ export function suggest(p:Preferences,templates:NewProfileTemplate[]):Suggestion
         .sort((a,b)=>a.process.localeCompare(b.process))
         .map(t=>({
             recipe:t,title:t.process+" · "+degree,source:"IKAWA Home template" as const,
-            reason:`FreeKawa pairs “${p.goal}” with ${degree} for ${p.brew.toLowerCase()}.`,
+            reason:`ROASTWORKS pairs “${p.goal}” with ${degree} for ${p.brew.toLowerCase()}.`,
             caveat:[
                 !standard && (processKnown?`No ${p.process} template. Compare with ${t.process}.`:"Base process unknown. Check before choosing."),
                 details.length>0 && "Does not account for "+details.join(" or ")+"."

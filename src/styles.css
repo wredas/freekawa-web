@@ -359,3 +359,11 @@ button.MuiButton-contained:enabled:active {
 .fk-bt-help li+li {margin-top:7px}
 .fk-bt-help li::marker {font-family:"DM Mono",monospace}
 .fk-bt-help a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+.rw-credit {
+    margin: 28px auto 8px;
+    text-align: center;
+    font: 12px/1.65 "Space Grotesk",sans-serif;
+    color: #55594f;
+}
+.rw-credit a {color:inherit;font-weight:700;text-underline-offset:3px}

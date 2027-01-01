@@ -1,19 +1,15 @@
-# freekawa-web
+# ROASTWORKS · WREDAS
 
-[FreeKawa Studio roadmap](ROADMAP.md) · [Feature inventory](docs/studio-feature-inventory.md)
+[Open ROASTWORKS](https://wredas.github.io/freekawa-web/roastworks/) · [Roadmap](ROADMAP.md) · [Feature inventory](docs/studio-feature-inventory.md)
 
-Reference web app for `@freekawa/ikawa-home-protocol` and `@freekawa/ikawa-home-web-bluetooth`.
+ROASTWORKS is an independent fork of [FreeKawa](https://github.com/tylergunderson/freekawa-web) by Tyler Gunderson. The original work is distributed under the [MIT license](LICENSE). ROASTWORKS uses the FreeKawa protocol and Web Bluetooth packages.
 
-This project is currently validated against **IKAWA Home** roasters. It is not claiming IKAWA Pro compatibility.
+## What it does
 
-## What It Does
-
-- Edit IKAWA Home roast profiles
-- Export legacy IKAWA Home share links
-- Connect directly to an IKAWA Home roaster over Web Bluetooth
-- Send profiles to the roaster
-- Read the currently loaded roaster profile
-- Poll live roast telemetry and compare it against the machine-loaded recipe
+- Create and edit IKAWA Home profiles manually or with Guided suggestions.
+- Explore IKAWA Home recipes and save local variants.
+- Transfer profiles and monitor live readings over Web Bluetooth.
+- Review roast history and export recipes, measurements and batch details.
 
 ## Browser Support
 
@@ -37,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173/freekawa-web/roastworks/`.
 
 ## GitHub Pages Deployment
 
@@ -47,7 +43,9 @@ Expected repository settings:
 
 - Pages source: `GitHub Actions`
 - Repository name: `freekawa-web`
-- Published site URL: `https://wredas.github.io/freekawa-web/`
+- Published site URL: `https://wredas.github.io/freekawa-web/roastworks/`
+
+The previous `/freekawa-web/` entry redirects to the new address. Browser storage keys and exported JSON format identifiers remain unchanged.
 
 Manual verification after deploy:
 
@@ -58,7 +56,7 @@ Manual verification after deploy:
 
 ## Packages
 
-This demo app consumes:
+ROASTWORKS uses the following packages.
 
 - `@freekawa/ikawa-home-protocol`
 - `@freekawa/ikawa-home-web-bluetooth`

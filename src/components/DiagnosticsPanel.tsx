@@ -58,7 +58,7 @@ export function DiagnosticsPanel({ log, running }: { log: Diagnostics; running: 
         const blob = new Blob([JSON.stringify(report)], {type: "application/json"});
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
-        link.download = "freekawa-diagnostics-" + report.exportedAt.replace(/[:.]/g, "-") + ".json";
+        link.download = "ROASTWORKS-diagnostics-" + report.exportedAt.replace(/[:.]/g, "-") + ".json";
         document.body.append(link);
         link.click();
         link.remove();

@@ -115,7 +115,7 @@ function Maker({templates,messageType,onClose,onSelectTemplate,entries,active}:P
         event.preventDefault();
         if(template&&points&&!problem)onSelectTemplate(template.id,current.trim().replace(/\s+/g," "),points);
     }}>
-        <header><div><small>FreeKawa Studio</small><h1 id="new-recipe-title">New recipe</h1></div>
+        <header><div><small>ROASTWORKS</small><h1 id="new-recipe-title">New recipe</h1></div>
             <button type="button" aria-label="Close" className="key close" onClick={onClose}>×</button></header>
         <div id="maker">
             <div><label>Recipe name<input value={current} onFocus={e=>e.target.select()} onChange={e=>rename(e.target.value)}
@@ -168,7 +168,7 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
                 <p>{[selected.brew,selected.process||"Process unspecified",selected.tags].filter(Boolean).join(" · ")}</p>
                 <p>Source · {selected.sourceName}</p></div>
             <Preview points={curve.points} index={-1}/>
-            {curve.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Preview and editor use the Studio minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
+            {curve.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Preview and editor use the ROASTWORKS minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
             {curve.reviewOnly?<p role="alert">Preview only. The original specifies two temperatures at 00:00.</p>:<>
                 <div><label>Recipe name<input value={current} onChange={e=>rename(e.target.value)}
                     aria-invalid={!!problem} autoComplete="off"/></label>
@@ -217,7 +217,7 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
                     </svg>
                 </button>
             })}</div>
-            <p>IKAWA Home Recipe Library · Built into Studio. Shared curves are listed once.</p>
+            <p>IKAWA Home Recipe Library · Built into ROASTWORKS. Shared curves are listed once.</p>
         </>}
         </div>
         {selected&&curve&&!curve.reviewOnly&&<footer><button type="button" className="key" onClick={onClose}>Cancel</button>
@@ -278,11 +278,11 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
                 {field("variety","Variety",varieties)}
                 <div>{field("goal","Taste goal",Object.keys(goals))}
                     <p>{goals[prefs.goal]} is a starting point for this goal. Taste depends on the coffee and roast.</p></div>
-                <p>FreeKawa suggests profiles from the IKAWA Home library. Leave unknown details unspecified.</p>
+                <p>ROASTWORKS suggests profiles from the IKAWA Home library. Leave unknown details unspecified.</p>
             </>:<>
                 <div className="guide-intro">
                     <small>{prefs.brew} · {prefs.process} · {prefs.goal}</small>
-                    <p><b>Untested for your coffee.</b> FreeKawa suggests starting points from the IKAWA Home library. Taste needs a trial roast.</p>
+                    <p><b>Untested for your coffee.</b> ROASTWORKS suggests starting points from the IKAWA Home library. Taste needs a trial roast.</p>
                     {!hasReference&&<p>{prefs.fermentation!=="Unspecified"||prefs.variety!=="Unspecified"
                         ?"No specific coffee match. Showing standard templates only."
                         :"Add a variety or fermentation to look for a similar coffee."}</p>}
@@ -303,7 +303,7 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
                     {template&&<p>{template.category} · {template.developmentTime} development preset</p>}
                 </div>
                 {points?<Preview points={points} index={template?templates.indexOf(template):-1}/>:<p role="status">{messageType?"Preview unavailable.":"Loading editor…"}</p>}
-                {curve?.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Studio uses its minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
+                {curve?.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. ROASTWORKS uses its minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
                 <div><label>Recipe name<input value={current} autoComplete="off" aria-invalid={!!problem}
                     onChange={e=>rename(e.target.value)} onFocus={e=>e.target.select()}/></label>
                     {problem&&<div role="alert">{problem}</div>}</div>

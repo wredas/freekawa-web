@@ -1,6 +1,6 @@
-# FreeKawa Studio roadmap
+# ROASTWORKS roadmap
 
-**Status · 2027-01-01** · [Studio](https://wredas.github.io/freekawa-web/) · [Reviewed revision](https://github.com/wredas/freekawa-web/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
+**Status · 2027-01-01** · [ROASTWORKS](https://wredas.github.io/freekawa-web/roastworks/) · [Reviewed revision](https://github.com/wredas/freekawa-web/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
 
 **Next offline — verify browser persistence and downloads.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
 

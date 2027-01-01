@@ -4,7 +4,7 @@
 
 **Next offline — verify browser persistence and downloads.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
 
-**Next with the Home roaster — read only first.** Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
+**Next with the Home roaster — read only first.** [Check Home capacity](#home-capacity) first. Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
 
 | Phase | Status | Current scope and remaining work |
 | --- | --- | --- |
@@ -61,6 +61,17 @@ Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production
 - [x] [Offline tests](tests/roastExport.test.mjs) cover 800 simulated samples across two segments, missing recordings, unchanged snapshots, CSV and redaction.
 - [x] Offer readings CSV and recipe-only JSON separately.
 - [ ] Evaluate Artisan compatibility separately.
+
+## Home capacity
+
+Phase 3 · Home 1.0 (50 g) and Home 2.0 (100 g) · Planned
+
+- [ ] **At the roaster** — Confirm capacity from the label or original documentation if possible. Connect while idle, select **Info**, then open **Roaster response (debug)**. Record `type_`, `variant` and `profile_schema` alongside the known capacity. Mark uncertain models unconfirmed. Keep machine IDs private. No profile write or roast is needed.
+- [ ] Compare both models using [FreeKawa issue #12](https://github.com/tylergunderson/freekawa-web/issues/12). Check whether type and variant reliably distinguish capacities across units before enabling automatic selection.
+- [ ] **Offline implementation** — Offer Unknown, Home 1.0 (50 g) and Home 2.0 (100 g). Remember an editable choice locally per machine ID. Show capacity on connection. Leave unknown weights blank and never reuse another device’s selection.
+- [ ] Use capacity for green weight defaults and input limits. Keep actual weights editable. Save model and capacity per batch in History and JSON/CSV exports. Preserve older weights without inferring the model. Leave recipe curves unchanged.
+- [ ] **On connection** — Read machine information when idle. Apply only verified mappings, respect manual overrides and keep manual selection available if the read fails or is ambiguous.
+- [ ] Test both capacities, unknown devices, reconnects, switching machines and legacy exports. Verify that 100 g in and 86 g out yields 14% loss.
 
 ## Phase 3 profile transfer replies
 

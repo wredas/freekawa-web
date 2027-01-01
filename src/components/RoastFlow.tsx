@@ -1,3 +1,4 @@
+import chamber from "../assets/chamber.webp";
 import {copyEntry,copyName,type Entry,nameError,NameConflict,upgradeLibrary,LibraryConflict,saveEntry} from "../utils/library";
 import {generateDeviceToken} from "../utils/deviceToken";
 import {Trace,Unlinked} from "./RecordingView";
@@ -224,23 +225,17 @@ export function useRoastFlow(p:{
         </article>:<article className="fk-box">
             {!selected?<div className="studio-screen fk-empty">
                 <small>Roast · IKAWA Home</small>
-                <svg viewBox="0 0 310 140" aria-hidden="true">
- <defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" stroke="#ffffff22" fill="none"/></pattern>
- <linearGradient id="steel"><stop stop-color="#878b80"/><stop offset=".18" stop-color="#eeeee5"/><stop offset=".57" stop-color="#c5c6bb"/><stop offset=".95" stop-color="#83867e"/><stop offset="1" stop-color="#b1b2a7"/></linearGradient></defs>
- <rect width="310" height="140" fill="url(#grid)"/>
- <g fill="none" stroke="#c5cabc" strokeDasharray="3 4"><path d="M0 113H94M216 113H310M0 41H108M202 41H310"/></g>
- <ellipse cx="153" cy="127" rx="72" ry="7" fill="#141614"/>
- <g stroke="#191d19" strokeWidth="1.5" fill="url(#steel)">
- <rect x="106" y="34" width="69" height="92" rx="10"/><rect x="109" y="28" width="63" height="10" rx="4" fill="#353933"/>
- <path d="M120 16H161L153 29H128Z"/><rect x="116" y="12" width="49" height="6" rx="3"/>
- <path d="M174 35H182V25H204Q211 25 211 32V42H190V49H174Z"/>
- <path d="M188 42H213V86L208 90H193L188 86Z" fill="#91958b" fillOpacity=".4" stroke="#b8bdb0"/>
- <path d="M192 47V84" stroke="white" opacity=".6"/><rect x="185" y="87" width="31" height="8" rx="3"/>
- <rect x="181" y="95" width="39" height="29" rx="6" fill="#696c64"/><rect x="180" y="94" width="41" height="6" rx="3"/>
- <rect x="105" y="117" width="71" height="10" rx="4" fill="#42453e"/>
- <circle cx="140" cy="77" r="13" fill="#373a35"/><circle cx="140" cy="77" r="9" stroke="#b0b4a9" fill="#262924"/>
- </g><g stroke="#484b44" strokeWidth="2" strokeDasharray="1 3"><path d="M116 47H165M116 52H165M116 57H165M116 100H165M116 105H165M116 110H165"/></g>
- </svg>
+                <div className="fk-chamber" aria-hidden="true"
+                    onPointerMove={event=>{
+                        const face=event.currentTarget;
+                        const rect=face.getBoundingClientRect();
+                        face.style.setProperty("--shine-x",((event.clientX-rect.left)/rect.width-.5)*16+"%");
+                        face.style.setProperty("--shine-y",((event.clientY-rect.top)/rect.height-.5)*16+"%");
+                    }}
+                    onPointerLeave={event=>event.currentTarget.removeAttribute("style")}
+                    onPointerCancel={event=>event.currentTarget.removeAttribute("style")}>
+                    <img src={chamber} alt="" width="640" height="640" draggable={false}/>
+                </div>
                 <h1>What are we roasting?</h1>
                 <p>Choose a recipe to see its curve and roast time.</p>
             </div>:<div className="studio-screen fk-selected">

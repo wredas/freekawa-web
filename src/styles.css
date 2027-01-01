@@ -247,7 +247,51 @@ button.MuiButton-contained:focus-visible, .studio-actions button:focus-visible {
 .fk-box .studio-screen p,.fk-box .studio-screen small {color:#ced1c8}
 .fk-box .studio-screen h1 {font-size:clamp(25px,6.6vw,36px);margin:8px 0}
 .fk-box .studio-screen svg {margin:12px auto}
-.fk-empty svg {max-height:200px}
+.fk-chamber {
+    position:relative;
+    isolation:isolate;
+    width:min(100%,228px);
+    aspect-ratio:1;
+    margin:10px auto 16px;
+    border-radius:50%;
+    background:
+        conic-gradient(from -0.5deg, #ff743b 1deg, transparent 1deg),
+        repeating-conic-gradient(from -0.5deg, #bfc1b6 1deg, transparent 1deg 15deg);
+}
+.fk-chamber::before, .fk-chamber::after {
+    content:"";
+    position:absolute;
+    border-radius:50%;
+    pointer-events:none;
+}
+.fk-chamber::before {
+    inset:2.5%;
+    background:conic-gradient(#dbded3,#737770,#eeefe8,#84877f,#dbded3);
+    box-shadow:0 2px 6px #000b, inset 0 1px #fff9;
+}
+.fk-chamber img, .fk-chamber::after {
+    position:absolute;
+    inset:4%;
+    width:92%;
+    height:92%;
+    border-radius:50%;
+    user-select:none;
+}
+.fk-chamber::after {
+    background:radial-gradient(ellipse 52% 38% at 29% 15%,#fff5,transparent 95%);
+    box-shadow:inset 0 4px 9px #000c,inset 0 -1px 2px #fff5;
+}
+@media (prefers-reduced-motion:no-preference) {
+    .fk-chamber::after {
+        background-size:125% 125%;
+        background-position:calc(50% + 4 * var(--shine-x,0%)) calc(50% + 4 * var(--shine-y,0%));
+        transition:background-position .22s ease-out;
+    }
+}
+@media(min-width:800px) {
+    .fk-empty {min-height:296px;display:flex;flex-direction:column;justify-content:center}
+    .fk-chamber {position:absolute;right:25%;top:50%;transform:translate(50%,-50%);margin:0}
+}
 .fk-ready {margin-top:16px;border:1px solid #64997a;border-radius:8px;padding:12px 14px;background:#dfece0;color:#155a39}
 .fk-ready strong{font:18px "DM Mono",monospace}
 .fk-ready p {color:#2c503b;margin:4px 0 0}

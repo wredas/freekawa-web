@@ -7,6 +7,7 @@ const emptyHistory = { past: [] as Draft[], future: [] as Draft[], grouped: fals
 export interface AppState {
     history: typeof emptyHistory;
     recipeRevision: number;
+    librarySource: string | null;
     holding: boolean;
     snapEnabled: boolean;
     newProfileModalOpen: boolean;
@@ -45,6 +46,7 @@ export interface AppState {
 export const initialAppState: AppState = {
     history: emptyHistory,
     recipeRevision: 0,
+    librarySource: null,
     holding: false,
     snapEnabled: true,
     newProfileModalOpen: false,
@@ -112,7 +114,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         }
         case "setField": {
             if (action.key === "profile" && typeof action.value !== "function") {
-                state = { ...state, history: emptyHistory, holding:false, recipeRevision: state.recipeRevision + 1 };
+                state = { ...state, librarySource:null, history: emptyHistory, holding:false, recipeRevision: state.recipeRevision + 1 };
             }
             if ((action.key === "draggingIdx" || action.key === "draggingAirIdx") && action.value === null) {
                 state = { ...state, history: { ...state.history, grouped: false } };

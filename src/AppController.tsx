@@ -1854,6 +1854,13 @@ export default function App() {
 
     const flow = useRoastFlow({
         recordingId:recorder.id, storageError,
+        source:state.librarySource,
+        setSource:(original)=>{
+            setField("librarySource")(original);
+            lastParsedProfileRef.current=original;
+            deviceTokenRegeneratedRef.current=false;
+            setProfileDirty(false);
+        },
         supported:BLE_DIRECT_SEND_ENABLED && bleSupported, busy:bleBusy, valid:canDirectBleSend,
         connect:handleBleConnect, startLive:handleBleStartTelemetry,
         editor:()=>setActiveTab("editor"), roast:()=>setActiveTab("roaster"), importLink:()=>setParseOpen(true),
@@ -1862,10 +1869,6 @@ export default function App() {
         create:newProfile, library:()=>setActiveTab("library"), history:()=>setActiveTab("history"),
         transfer:()=>setTransferOpen(true),
         select:(recipe,edit)=>{
-            if (edit) {
-                recipe.device_token=generateDeviceToken();
-                recipe.profile_name=(recipe.profile_name || "Recipe")+" · copy";
-            }
             lastParsedProfileRef.current=JSON.stringify(recipe);
             deviceTokenRegeneratedRef.current=false;
             setProfile(recipe);
@@ -1910,12 +1913,7 @@ export default function App() {
             {activeTab==="library" && flow.library}
             {activeTab==="history" && flow.history}
             {activeTab==="roaster" && flow.roast}
-            {activeTab==="editor" && profile && <div className="fk-row">
-                <button className="primary" disabled={!canDirectBleSend} onClick={()=>{
-                    if (flow.saveRecipe()) {setActiveTab("roaster");window.scrollTo(0,0)}
-                }}>Save &amp; select</button>
-                <button disabled={!canDirectBleSend} onClick={()=>setActiveTab("roaster")}>Use without saving</button>
-            </div>}
+            {activeTab==="editor" && profile && flow.editorActions}
 
             {activeTab === "roaster" && (
                 <BlePanel

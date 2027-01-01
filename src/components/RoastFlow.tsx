@@ -1,3 +1,5 @@
+import {copyEntry,copyName,LibraryConflict,saveEntry} from "../utils/library";
+import {generateDeviceToken} from "../utils/deviceToken";
 import {Trace,Unlinked} from "./RecordingView";
 import {useEffect, useState} from "react";
 import type {IkawaProfile as Recipe} from "../types/profile";
@@ -65,7 +67,35 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
     </article>
 }
 
+function EditorActions({draft,recipes,valid,save,roast}:{
+    draft:Recipe; recipes:Recipe[]; valid:boolean; save:(variant?:string)=>boolean; roast:()=>void;
+}){
+    const [variant,setVariant]=useState<string|null>(null);
+    if(variant!==null){
+        const taken=recipes.some(r=>(r.profile_name||"").trim().toLowerCase()===variant.trim().toLowerCase());
+        return <form className="fk-box" onSubmit={e=>{
+            e.preventDefault();
+            if(valid && !taken && variant.trim() && save(variant))setVariant(null);
+        }}>
+            <label>New recipe name
+                <input autoFocus required value={variant} onChange={e=>setVariant(e.target.value)}/>
+            </label>
+            {taken&&<p role="status">That name is already in Library. Choose another.</p>}
+            <div className="fk-row">
+                <button className="primary" disabled={!valid||taken||!variant.trim()}>Save as new recipe</button>
+                <button type="button" onClick={()=>setVariant(null)}>Cancel</button>
+            </div>
+        </form>;
+    }
+    return <div className="fk-row">
+        <button className="primary" disabled={!valid} onClick={()=>save()}>Save</button>
+        <button disabled={!valid} onClick={()=>setVariant(copyName(recipes,draft))}>Save as…</button>
+        <button disabled={!valid} onClick={roast}>Use for roast →</button>
+    </div>;
+}
+
 export function useRoastFlow(p:{
+    source:string|null; setSource:(s:string|null)=>void;
     recordingId?:string; storageError:boolean;
     supported:boolean; busy:boolean; valid:boolean; connect:()=>void; startLive:()=>void;
     editor:()=>void; importLink:()=>void; roast:()=>void;
@@ -93,11 +123,29 @@ export function useRoastFlow(p:{
             const next=update(read());
             localStorage.setItem(key,JSON.stringify(next));
             setData(next); notify(notice);return true;
-        }catch{notify("Could not save. Check browser storage.");return false}
+        }catch(error){
+            notify(error instanceof LibraryConflict
+                ?"Library changed. Reopen the recipe or use Save as… to keep your edits."
+                :"Could not save. Check browser storage.");
+            return false;
+        }
     }
-    function saveRecipe(){
-        if(!selected)return;
-        return persist(s=>({...s,recipes:[structuredClone(selected),...s.recipes.filter(r=>JSON.stringify(r)!==JSON.stringify(selected))]}),"Recipe saved in Library.");
+    function saveRecipe(variant?:string){
+        if(!selected)return false;
+        const draft=variant?copyEntry(selected,variant,generateDeviceToken()):selected;
+        const source=variant?null:p.source;
+        if(!persist(s=>({...s,recipes:saveEntry(s.recipes,draft,source)}),"Recipe saved in Library."))return false;
+        if(variant)p.select(draft,true);
+        p.setSource(JSON.stringify(draft));
+        pick(null);
+        return true;
+    }
+    function duplicate(original:Recipe){
+        let copy:Recipe|null=null;
+        if(persist(s=>{
+            copy=copyEntry(original,copyName(s.recipes,original),generateDeviceToken());
+            return {...s,recipes:saveEntry(s.recipes,copy,null)};
+        },"Duplicate selected in Library."))pick(copy);
     }
     function saveBatch(b:Batch){
         return persist(s=>({...s,batches:[b,...s.batches.filter(i=>i.when!==b.when)].sort((a,b)=>b.when-a.when)}),"Batch saved on this device.");
@@ -113,13 +161,14 @@ export function useRoastFlow(p:{
         setBatch(first?{...b,fc:b.elapsed}:batch?{...b,end:"Marked cooling"}:b);
     }
     const match=selected && loaded && loaded.curve_points.length>0 && sameSettings(selected,loaded);
-    const select=(r:Recipe,edit=false)=>{
+    const select=(r:Recipe,edit=false,library=false)=>{
         if (selected && (edit || JSON.stringify(selected)!==JSON.stringify(r))
             && !data?.recipes.some(saved=>JSON.stringify(saved)===JSON.stringify(selected))
             && !confirm("Replace the unsaved editor recipe? Cancel to save it first.")) return;
         notify("");
         pick(null);
         p.select(structuredClone(r),edit);
+        if(library)p.setSource(JSON.stringify(r));
     };
     const review=(b:Batch,i:number)=><Review primary={i===0} key={b.when} batch={b} save={saveBatch} repeat={r=>select(r)}/>;
     useEffect(()=>{
@@ -134,12 +183,14 @@ export function useRoastFlow(p:{
     const recipes=data?.recipes??[];
     const [picked,pick]=useState<Recipe|null>(null);
     useEffect(()=>pick(null),[selected]);
-    const chosen=recipes.find(r=>JSON.stringify(r)===JSON.stringify(picked??selected))??recipes[0];
+    const keyToSelect=picked?JSON.stringify(picked):p.source??JSON.stringify(selected);
+    const chosen=recipes.find(r=>JSON.stringify(r)===keyToSelect)??recipes[0];
     const canChoose=!!chosen;
     return {
         locked:!!batch&&!batch.end,
         notice:p.storageError?<div role="alert">Live recording failed. Check browser storage and reload before the next roast.</div>:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
-        saveRecipe,
+        editorActions:selected&&<EditorActions draft={selected} recipes={recipes} valid={p.valid}
+            save={saveRecipe} roast={()=>{p.roast();window.scrollTo(0,0)}}/>,
         roast:batch?.end?<div>
             <Review key={batch.when} pending primary={false} batch={batch} repeat={()=>{}}
                 save={b=>{if(saveBatch(b)){setBatch(null);p.history();window.scrollTo(0,0)}}}/>
@@ -209,9 +260,10 @@ export function useRoastFlow(p:{
                     <Preview recipe={r}/>
                 </button>)}
                 <div className="fk-row">
-                    {canChoose?<><button className="primary" onClick={()=>select(chosen)}>Use recipe →</button>
-                        <button onClick={()=>select(chosen,true)}>Edit a copy</button></>:
-                        selected?<button className="primary" onClick={saveRecipe}>Save current recipe</button>:
+                    {canChoose?<><button className="primary" onClick={()=>select(chosen,false,true)}>Use recipe →</button>
+                        <button onClick={()=>select(chosen,true,true)}>Edit</button>
+                        <button onClick={()=>duplicate(chosen)}>Duplicate</button></>:
+                        selected?<button className="primary" onClick={()=>saveRecipe()}>Save current recipe</button>:
                         <button className="primary" onClick={p.create}>Choose template →</button>}
                     {!canChoose&&selected&&<button onClick={p.create}>New recipe</button>}
                     <button onClick={p.importLink}>Import IKAWA link</button>

@@ -1,6 +1,6 @@
 # ROASTWORKS roadmap
 
-**Status · 2027-01-01** · [ROASTWORKS](https://wredas.github.io/freekawa-web/roastworks/) · [Reviewed revision](https://github.com/wredas/freekawa-web/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
+**Status · 2027-01-01** · [ROASTWORKS](https://wredas.github.io/roastworks/) · [Reviewed revision](https://github.com/wredas/roastworks/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
 
 **Next offline — verify browser persistence and downloads.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 0 · Foundation | Complete | Fork, GitHub Pages, automated builds and recipe tests are in place. |
 | 0.5 · Reliability | In progress | Readback comparison, diagnostics, missing-temperature handling and editor checks are in place. [Remaining checks](#phase-05-fix-list) include polling races and device behavior. |
-| 1 · Studio design | Shipped | Roast, Library, Editor and History use the Studio design, with Bluetooth feedback, graph/table editing, time controls and first-crack metrics. [Design reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1). |
+| 1 · Studio design | Shipped | Roast, Library, Editor and History use the Studio design, with Bluetooth feedback, graph/table editing, time controls and first-crack metrics. [Design reference](https://github.com/wredas/roastworks/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1). |
 | 2 · Functional migration | Core shipped | Recipe creation, import, editing, PRO simplification, Bluetooth transfer and Live are wired up. Recheck the [legacy inventory](docs/studio-feature-inventory.md) against current scope. Home app link export was intentionally retired. |
 | 3 · Hardware verification | Pending device checks | Confirm transfer replies, sensor identity, session boundaries, cooling behavior and the start target. Earlier connection or send success covers only part of this phase. |
 | 4 · Roast export | Implemented · browser checks pending | History exports the full saved batch (JSON), readings (CSV or per-run JSON), or recipe (JSON). Verify download after reload on mobile. |

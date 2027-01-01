@@ -1,6 +1,6 @@
 # FreeKawa Studio feature inventory
 
-This is the migration checklist for the web app. It records behavior found in [main at e7a564d](https://github.com/wredas/freekawa-web/tree/e7a564d84ff181c1dc145a5ff06b8d7ff74d1702) before the Studio redesign. The source review covers the UI and calls into the two published FreeKawa packages pinned to 0.1.0 in [package.json](../package.json). Browser, firmware and IKAWA Home app behavior remain unverified.
+This is the migration checklist for the web app. It records behavior found in [main at e7a564d](https://github.com/wredas/roastworks/tree/e7a564d84ff181c1dc145a5ff06b8d7ff74d1702) before the Studio redesign. The source review covers the UI and calls into the two published FreeKawa packages pinned to 0.1.0 in [package.json](../package.json). Browser, firmware and IKAWA Home app behavior remain unverified.
 
 Keep the workflows below accessible even if their layout changes. Start regression coverage with recipe values, the two delivery paths and the separation between the editor and the roaster. The checks below are proposed tests, not results.
 

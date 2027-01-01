@@ -1,16 +1,16 @@
 {
-  "name": "freekawa-web",
+  "name": "roastworks",
   "version": "0.1.0",
   "private": true,
   "description": "ROASTWORKS by WREDAS, an IKAWA Home roasting app based on FreeKawa.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wredas/freekawa-web.git"
+    "url": "https://github.com/wredas/roastworks.git"
   },
-  "homepage": "https://wredas.github.io/freekawa-web/roastworks/",
+  "homepage": "https://wredas.github.io/roastworks/",
   "bugs": {
-    "url": "https://github.com/wredas/freekawa-web/issues"
+    "url": "https://github.com/wredas/roastworks/issues"
   },
   "scripts": {
     "dev": "vite",

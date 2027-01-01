@@ -1,6 +1,6 @@
 # ROASTWORKS · WREDAS
 
-[Open ROASTWORKS](https://wredas.github.io/freekawa-web/roastworks/) · [Roadmap](ROADMAP.md) · [Feature inventory](docs/studio-feature-inventory.md)
+[Open ROASTWORKS](https://wredas.github.io/roastworks/) · [Roadmap](ROADMAP.md) · [Feature inventory](docs/studio-feature-inventory.md)
 
 ROASTWORKS is an independent fork of [FreeKawa](https://github.com/tylergunderson/freekawa-web) by Tyler Gunderson. The original work is distributed under the [MIT license](LICENSE). ROASTWORKS uses the FreeKawa protocol and Web Bluetooth packages.
 
@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/freekawa-web/roastworks/`.
+Open `http://localhost:5173/roastworks/`.
 
 ## GitHub Pages Deployment
 
@@ -42,16 +42,16 @@ This repo is configured for GitHub Pages deployment from the `main` branch via G
 Expected repository settings:
 
 - Pages source: `GitHub Actions`
-- Repository name: `freekawa-web`
-- Published site URL: `https://wredas.github.io/freekawa-web/roastworks/`
+- Repository name: `roastworks`
+- Published site URL: `https://wredas.github.io/roastworks/`
 
-The previous `/freekawa-web/` entry redirects to the new address. Browser storage keys and exported JSON format identifiers remain unchanged.
+Browser storage keys and exported JSON format identifiers remain unchanged.
 
 Manual verification after deploy:
 
 - open the published site over `https`
 - verify the editor loads
-- verify the proto assets load correctly under the `/freekawa-web/` base path
+- verify the proto assets load correctly under the `/roastworks/` base path
 - verify direct Bluetooth still works in a supported Chromium browser
 
 ## Packages

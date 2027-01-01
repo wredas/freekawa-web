@@ -1,12 +1,17 @@
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ROASTWORKS · WREDAS</title>
-    <script>
-        location.replace("./roastworks/" + location.search + location.hash);
-    </script>
+    <meta name="apple-mobile-web-app-title" content="ROASTWORKS" />
+    <meta name="description" content="ROASTWORKS by WREDAS. Create IKAWA Home recipes, monitor roasts and review batches. Based on FreeKawa." />
 </head>
-<body><a href="./roastworks/">Open ROASTWORKS</a></body>
+
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>

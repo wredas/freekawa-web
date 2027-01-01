@@ -355,3 +355,7 @@ button.MuiButton-contained:enabled:active {
 .fk-bt-help p {font-size:15px;line-height:1.4;margin:12px 0}
 .fk-bt-help input {width:100%;padding:8px;font-size:16px}
 .fk-bt-help .fk-row {margin-bottom:0}
+.fk-bt-help ol {margin:8px 0 14px;padding-left:1.5em;font-size:15px;line-height:1.4}
+.fk-bt-help li+li {margin-top:7px}
+.fk-bt-help li::marker {font-family:"DM Mono",monospace}
+.fk-bt-help a {color:inherit;text-decoration:underline;text-underline-offset:3px}

@@ -47,13 +47,20 @@ export function AppHeader({
             <section>
                 <small>IKAWA HOME · BLUETOOTH</small>
                 <h2 id="bt-heading">Bluetooth unavailable</h2>
-                <p>This browser can’t connect to your roaster. You can still create and edit recipes here.</p>
-                <p><strong>On iPhone</strong>, copy the link below and open it in Bluefy. On a computer, try Chrome or Edge.</p>
-                <p>Open Library in that browser to create or import a recipe. Saved recipes stay in the browser you used.</p>
+                <p>This browser can’t connect to your roaster via Bluetooth.</p>
+                <strong>On iPhone</strong>
+                <ol>
+                    <li>Download <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
+                        target="_blank" rel="noopener noreferrer">Bluefy from the App Store</a>.</li>
+                    <li>Tap <strong>Copy link</strong> below.</li>
+                    <li>Paste the link into Bluefy’s address bar and open FreeKawa Studio.</li>
+                </ol>
+                <p>On a computer, try Chrome or Edge.</p>
+                <p>You can still create and edit recipes here. Saved recipes stay in this browser.</p>
                 {copy==="manual"&&<input aria-label="Studio link" readOnly value={url} onFocus={e=>e.target.select()}/>}
-                <div role="status">{copy==="done"?"Link copied":copy==="manual"?"Select and copy the link above.":""}</div>
+                <div role="status">{copy==="done"?"Link copied. Paste it in Bluefy.":copy==="manual"?"Select and copy the link above.":""}</div>
                 <div className="fk-row">
-                    <button className="primary" onClick={copyAddress}>Copy Studio link</button>
+                    <button className="primary" onClick={copyAddress}>Copy link</button>
                     <button onClick={()=>help.current?.close()}>Close</button>
                 </div>
             </section>

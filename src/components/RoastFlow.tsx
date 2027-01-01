@@ -222,6 +222,8 @@ export function useRoastFlow(p:{
     const chosen=recipes.find(e=>e.id===(picked??p.source?.id))??recipes[0];
     const canChoose=!!chosen;
     return {
+        entries:recipes,
+        unsaved:()=>!!selected && !recipes.some(e=>JSON.stringify(e.recipe)===JSON.stringify(selected)),
         locked:!!batch&&!batch.end,
         notice:p.storageError?<div role="alert">Live recording failed. Check browser storage and reload before the next roast.</div>:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
         editorActions:selected&&<EditorActions ownId={p.source?.id} draft={selected} recipes={recipes} valid={p.valid}
@@ -293,7 +295,7 @@ export function useRoastFlow(p:{
                         <button onClick={()=>select(chosen.recipe,true,chosen)}>Edit</button>
                         <button onClick={()=>duplicate(chosen.recipe)}>Duplicate</button></>:
                         selected?<button className="primary" onClick={()=>saveRecipe()}>Save current recipe</button>:
-                        <button className="primary" onClick={p.create}>Choose template →</button>}
+                        <button className="primary" onClick={p.create}>New recipe →</button>}
                     {!canChoose&&selected&&<button onClick={p.create}>New recipe</button>}
                     <button onClick={p.importLink}>Import IKAWA link</button>
                 </div>

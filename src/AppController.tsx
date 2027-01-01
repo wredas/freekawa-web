@@ -1,3 +1,4 @@
+import type {TemplateCurve} from "./utils/templateCurve";
 import {Recorder} from "./ble/recordings";
 import {useRoastFlow} from "./components/RoastFlow";
 import { clock } from "./utils/editor";
@@ -556,7 +557,7 @@ export default function App() {
     };
 
     // Create profile from selected baseline template
-    const createProfileFromTemplate = (templateId: NewProfileTemplateId) => {
+    const createProfileFromTemplate = (templateId: NewProfileTemplateId, name:string, points:TemplateCurve) => {
         const template = NEW_PROFILE_TEMPLATES.find(
             (item) => item.id === templateId,
         );
@@ -574,21 +575,7 @@ export default function App() {
             const res = tryParseInputToObject(template.roastProfileLink);
             const obj = res.obj as Record<string, any>;
 
-            const curvePoints = normalizePoints(
-                obj.curve_points || obj.curvePoints || [],
-            );
-            const annotations = normalizePoints(
-                obj.annotations || obj.annotation || [],
-            );
-            const parsedMetaPoints = normalizePoints(
-                obj.meta_points || obj.metaPoints || [],
-            );
             const parsedMetadata = normalizeMetadata(obj);
-            const lastCurveX = curvePoints[curvePoints.length - 1]?.x ?? 0;
-            const metaPointsSource =
-                parsedMetaPoints.length > 0
-                    ? parsedMetaPoints
-                    : calculateMetaPoints(curvePoints);
 
             // Import-safe fork mode: preserve template structure/context and
             // mint a fresh device token, but do not invent share IDs.
@@ -613,24 +600,14 @@ export default function App() {
 
             const p = {
                 version: obj.version || 1,
-                profile_name: template.name,
+                profile_name: name,
                 device_token: generateDeviceToken(),
-                curve_points: curvePoints,
-                annotations: alignLastAirflowPoint(annotations, curvePoints) || [],
-                meta_points: clampMetaPoints(
-                    metaPointsSource,
-                    MAX_ROAST_SECONDS * 10,
-                    lastCurveX,
-                    MIN_COOLDOWN_SECONDS * 10,
-                    true,
-                    META_AIRFLOW_MIN_RAW,
-                    META_AIRFLOW_MAX_RAW,
-                    MAX_COOLDOWN_SECONDS * 10,
-                ),
+                ...structuredClone(points),
                 metadata: forkedMetadata,
                 _cooldownMinEnforced: true,
             };
 
+            if (flow.unsaved() && !confirm("Replace the unsaved editor recipe? Cancel to save it first.")) return;
             setProfile(p);
             setDecodeError(null);
             lastParsedProfileRef.current = null;
@@ -639,7 +616,9 @@ export default function App() {
             setBase64In("");
             setNewProfileModalOpen(false);
             setActiveTab("editor");
+            window.scrollTo(0,0);
         } catch (err) {
+            setNewProfileModalOpen(false);
             console.error("Failed to create profile from template:", err);
             setDecodeError("Failed to load selected template.");
         }
@@ -2018,6 +1997,7 @@ export default function App() {
             <NewProfileDialog
                 open={newProfileModalOpen}
                 onClose={() => setNewProfileModalOpen(false)}
+                entries={flow.entries}
                 templates={NEW_PROFILE_TEMPLATES}
                 messageType={messageType}
                 onSelectTemplate={createProfileFromTemplate}

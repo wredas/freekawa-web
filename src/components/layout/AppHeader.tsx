@@ -19,7 +19,7 @@ export function AppHeader({
     const help=useRef<HTMLDialogElement>(null);
     const [copy,setCopy]=useState<"idle"|"done"|"manual">("idle");
     const unavailable=!available && !connected;
-    const url=new URL(import.meta.env.BASE_URL+"roastworks/",window.location.origin).href;
+    const url = new URL("./", window.location.href).href;
     async function copyAddress(){
         try{
             await navigator.clipboard.writeText(url);

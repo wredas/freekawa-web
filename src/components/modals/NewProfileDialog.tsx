@@ -9,6 +9,7 @@ import {MAX_AIRFLOW_RAW} from "../../rules";
 import {clock} from "../../utils/editor";
 import {originalCurve,findOriginals} from "../../utils/originals";
 import {originals} from "../../data/originals";
+import {initialGuide,goals,processes,fermentations,varieties,suggest,type Preferences} from "../../utils/guided";
 import "./newRecipe.css";
 
 interface Props {
@@ -83,7 +84,7 @@ function Preview({points,index}:{points:TemplateCurve;index:number}){
     </section>
 }
 
-function Maker({templates,messageType,onClose,onSelectTemplate,entries}:Props){
+function Maker({templates,messageType,onClose,onSelectTemplate,entries,active}:Props & {active:boolean}){
     const [values,setValues]=useState(defaults);
     const [name,rename]=useState<string|null>(null);
     const [method,process,degree,dev]=values;
@@ -98,6 +99,7 @@ function Maker({templates,messageType,onClose,onSelectTemplate,entries}:Props){
     },[entries,process,method,degree,dev]);
     const current=name??suggested;
     const problem=nameError(entries,current);
+    if(!active)return null;
     function control(i:number){
         return <div>
             <div className="row"><span className="label">{labels[i]}</span>{i===2&&<span id="choice">{degree}</span>}</div>
@@ -209,9 +211,113 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
     </form>
 }
 
+function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:Props & {active:boolean}){
+    const [prefs,setPrefs]=useState(initialGuide);
+    const [choice,choose]=useState(0);
+    const [showing,show]=useState(false);
+    const [name,rename]=useState<string|null>(null);
+    const form=useRef<HTMLFormElement>(null);
+    useLayoutEffect(()=>{
+        const paper=form.current?.closest(".fk-maker-paper");
+        if(paper)paper.scrollTop=0;
+    },[showing,active]);
+    const options=useMemo(()=>active?suggest(prefs,templates):[],[active,prefs,templates]);
+    const selected=options[choice];
+    const recipe=selected?.recipe;
+    const original=recipe&&"coffee" in recipe?recipe:null;
+    const curve=original&&originalCurve(original);
+    const template=recipe&&"roastProfileLink" in recipe?recipe:null;
+    const standard=useMemo(()=>template&&templateCurve(messageType,template.roastProfileLink),[template,messageType]);
+    const points=curve?.points??standard;
+    const base=original?original.coffee.split(",")[0]+" · "+prefs.brew:template?.name||"";
+    let suggested=base;
+    if(base)for(let n=2;nameError(entries,suggested);n++)suggested=base+" "+n;
+    const current=name??suggested;
+    const problem=nameError(entries,current);
+    const ready=!!messageType&&!!points&&!problem&&!curve?.reviewOnly;
+    if(!active)return null;
+    function field(key:keyof Preferences,title:string,values:readonly string[]){
+        return <label>{title}<select value={prefs[key]} onChange={event=>{
+            setPrefs({...prefs,[key]:event.target.value});choose(0);rename(null);
+        }}>{values.map(v=><option key={v}>{v}</option>)}</select></label>
+    }
+    return <form ref={form} className="fk-maker fk-originals fk-guide" onSubmit={event=>{
+        event.preventDefault();
+        if(!showing){show(true);return}
+        if(ready&&recipe&&points)onSelectTemplate(recipe.id,current.trim().replace(/\s+/g," "),points);
+    }}>
+        <header><div><small>Guided / {showing?"02":"01"} of 02</small>
+            <h1 id="new-recipe-title">{showing?"Choose a profile":"Your coffee"}</h1></div>
+            <button type="button" className="key close" aria-label="Close" onClick={onClose}>×</button></header>
+        <div id="maker">
+            {!showing?<>
+                <div><span className="label">Brew method</span>
+                    <div className="group" role="group" aria-label="Brew method">
+                        {(["Filter","Espresso"] as const).map(brew=><button type="button" key={brew}
+                            aria-pressed={brew===prefs.brew} onClick={()=>{setPrefs({...prefs,brew});choose(0);rename(null)}}>{brew}</button>)}
+                    </div>
+                </div>
+                {field("process","Base process",processes)}
+                {field("fermentation","Fermentation",fermentations)}
+                {field("variety","Variety",varieties)}
+                <div>{field("goal","Taste goal",Object.keys(goals))}
+                    <p>{goals[prefs.goal]} is a starting point for this goal. Taste depends on the coffee and roast.</p></div>
+                <p>Leave unknown details unspecified. Studio looks for a similar coffee and offers a standard curve for comparison.</p>
+            </>:<>
+                <div><small>{prefs.brew} · {prefs.process} · {prefs.goal}</small>
+                    <p>{[prefs.fermentation,prefs.variety].filter(t=>t!=="Unspecified").join(" · ")}</p>
+                    <p>{goals[prefs.goal]} is the suggested roast level for your taste goal.</p></div>
+                {!options.some(o=>"coffee" in o.recipe)&&
+                    <p>{prefs.fermentation!=="Unspecified"||prefs.variety!=="Unspecified"
+                        ?"No specific coffee match. Start with a standard template."
+                        :"Choose a fermentation or variety for more specific matches."}</p>}
+                <div className="guide-options" role="group" aria-label="Starting curves">
+                    {options.map((o,i)=><button type="button" className="key" key={o.recipe.id}
+                        aria-pressed={i===choice} onClick={()=>{if(choice!==i){choose(i);rename(null)}}}>
+                        <small>{"coffee" in o.recipe?"Coffee reference":"Taste goal template"}</small>
+                        <strong>{o.title}</strong>
+                    </button>)}
+                </div>
+                {selected&&<div aria-live="polite">
+                    <p><b>{selected.reason}</b></p>
+                    {original&&<p>{[original.sourceName,original.process,original.tags].filter(Boolean).join(" · ")}</p>}
+                    {selected.caveat&&<p className="notice">{selected.caveat}</p>}
+                </div>}
+                {points?<Preview points={points} index={template?templates.indexOf(template):-1}/>:<p role="status">{messageType?"Preview unavailable.":"Loading editor…"}</p>}
+                {curve?.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Studio uses its minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
+                <div><label>Recipe name<input value={current} autoComplete="off" aria-invalid={!!problem}
+                    onChange={e=>rename(e.target.value)} onFocus={e=>e.target.select()}/></label>
+                    {problem&&<div role="alert">{problem}</div>}</div>
+            </>}
+        </div>
+        <footer>
+            <button type="button" className="key" onClick={()=>{
+                if(showing)show(false);
+                else {setPrefs(initialGuide);choose(0);rename(null)}
+            }}>{showing?"Back":"Reset"}</button>
+            <button type="submit" className="key main" disabled={showing&&!ready}>
+                {showing?"Open in editor →":"Find profiles →"}</button>
+        </footer>
+    </form>
+}
+
+function NewRecipe(props:Props){
+    const [guided,setGuided]=useState(false);
+    return <>
+        <div className="fk-maker fk-mode">
+            <div className="group" role="group" aria-label="Recipe mode">
+                <button type="button" aria-pressed={!guided} onClick={()=>setGuided(false)}>Manual</button>
+                <button type="button" aria-pressed={guided} onClick={()=>setGuided(true)}>Guided</button>
+            </div>
+        </div>
+        <Guided {...props} active={guided}/>
+        <Maker {...props} active={!guided}/>
+    </>
+}
+
 export function NewProfileDialog(props:Props){
     return <Dialog open={props.open} onClose={props.onClose} aria-labelledby="new-recipe-title"
         maxWidth={false} PaperProps={{className:"fk-maker-paper"}}>
-        {props.open&&(props.explore?<Explore {...props}/>:<Maker {...props}/>)}
+        {props.open&&(props.explore?<Explore {...props}/> :<NewRecipe {...props}/>)}
     </Dialog>
 }

@@ -40,3 +40,25 @@ test("filters distinguish fermentation from process, and exclude mislinked coffe
     assert.equal(findOriginals("boia","All","Natural").length,2);
     for(const coffee of ["Kemgin","Ayehu"])assert.deepEqual(findOriginals(coffee,"Espresso","All"),[]);
 });
+
+test("Experimental combines overlapping methods, including generically tagged coffees",()=>{
+    const all=findOriginals("","All","Experimental");
+    assert.equal(all.length,8);
+    assert.deepEqual(findOriginals("experimental","All","All"),all);
+    const byMethod=method=>findOriginals("","All","Experimental","All",method);
+    assert.equal(byMethod("Anaerobic").length,4);
+    assert.deepEqual(byMethod("Yeast"),byMethod("Infused"));
+    assert.deepEqual(byMethod("Yeast").map(r=>r.id),["home-26","home-27"]);
+    assert.deepEqual(byMethod("Supernatural").map(r=>r.id),["home-57","home-58"]);
+    assert.deepEqual(byMethod("Other experimental").map(r=>r.id),["home-85","home-86"]);
+    assert.equal(new Set(all.map(r=>r.id)).size,all.length);
+});
+
+test("variety combines with brew, process, method and search",()=>{
+    const result=findOriginals("koke","Filter","Experimental","Heirloom","Anaerobic");
+    assert.deepEqual(result.map(r=>r.id),["home-53"]);
+    assert.deepEqual(findOriginals("","Filter","Natural","Heirloom","Yeast"),result);
+    assert.equal(findOriginals("","All","Honey","Pacamara").length,2);
+    assert.equal(findOriginals("","All","Experimental","Gesha").length,0);
+    assert.equal(findOriginals("","All","All").length,99);
+});

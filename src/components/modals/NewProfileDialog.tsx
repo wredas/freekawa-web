@@ -7,7 +7,7 @@ import {templateCurve,type TemplateCurve} from "../../utils/templateCurve";
 import {nameError,type Entry} from "../../utils/library";
 import {MAX_AIRFLOW_RAW} from "../../rules";
 import {clock} from "../../utils/editor";
-import {originalCurve,findOriginals} from "../../utils/originals";
+import {originalCurve,findOriginals,experimentalMethods} from "../../utils/originals";
 import {originals} from "../../data/originals";
 import {initialGuide,goals,processes,fermentations,varieties,suggest,type Preferences} from "../../utils/guided";
 import "./newRecipe.css";
@@ -134,7 +134,9 @@ function Maker({templates,messageType,onClose,onSelectTemplate,entries,active}:P
 function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
     const [query,search]=useState("");
     const [brew,setBrew]=useState("All");
-    const [tag,setTag]=useState("All");
+    const [group,setGroup]=useState("All");
+    const [method,setMethod]=useState("All");
+    const [variety,setVariety]=useState("All");
     const [choice,choose]=useState("");
     const [name,rename]=useState<string|null>(null);
     const form=useRef<HTMLFormElement>(null);
@@ -143,7 +145,7 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
         const paper=form.current?.closest(".fk-maker-paper");
         if(paper)paper.scrollTop=choice?0:listTop.current;
     },[choice]);
-    const results=useMemo(()=>findOriginals(query,brew,tag),[query,brew,tag]);
+    const results=useMemo(()=>findOriginals(query,brew,group,variety,method),[query,brew,group,variety,method]);
     const selected=results.find(r=>r.id===choice);
     const curve=selected&&originalCurve(selected);
     const base=selected?selected.coffee.split(",")[0]+" · "+selected.brew:"";
@@ -152,7 +154,7 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
     const current=name??suggested;
     const problem=nameError(entries,current);
     const ready=curve&&!curve.reviewOnly&&!problem&&messageType;
-    const reset=()=>{search("");setTag("All");setBrew("All")};
+    const reset=()=>{search("");setGroup("All");setMethod("All");setVariety("All");setBrew("All")};
     return <form ref={form} className="fk-maker fk-originals" onSubmit={event=>{
         event.preventDefault();
         if(selected&&curve&&ready)onSelectTemplate(selected.id,current.trim().replace(/\s+/g," "),curve.points);
@@ -179,10 +181,22 @@ function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
             <div className="group" role="group" aria-label="Brew method">
                 {["All","Filter","Espresso"].map(b=><button type="button" key={b} aria-pressed={brew===b} onClick={()=>setBrew(b)}>{b}</button>)}
             </div>
-            <label>Process or variety<select value={tag} onChange={e=>setTag(e.target.value)}>
-                <option value="All">All coffees</option>
-                {["Experimental","Anaerobic","Honey","Natural","Washed","Semi-washed","Gesha","Pacamara","Heirloom","Pache","Decaf"].map(t=><option key={t}>{t}</option>)}
-            </select></label>
+            <div className="pair archive-filters">
+                <label>Process<select value={group} onChange={e=>{setGroup(e.target.value);setMethod("All")}}>
+                    <option value="All">All processes</option>
+                    {["Experimental","Natural","Washed","Honey","Semi-washed","Decaf"].map(t=><option key={t}>{t}</option>)}
+                </select></label>
+                <label>Variety<select value={variety} onChange={e=>setVariety(e.target.value)}>
+                    <option value="All">All varieties</option>
+                    {["Gesha","Heirloom","Pacamara","Pache"].map(t=><option key={t}>{t}</option>)}
+                </select></label>
+            </div>
+            {group==="Experimental"&&<label>Experimental method
+                <select value={method} onChange={e=>setMethod(e.target.value)}>
+                    <option value="All">All experimental</option>
+                    {experimentalMethods.map(({label})=><option key={label}>{label}</option>)}
+                </select>
+            </label>}
             <div className="row"><small aria-live="polite">{results.length} / {originals.length} profiles</small>
                 <button className="key back" type="button" onClick={reset}>Reset</button></div>
             {!results.length&&<p>No matching profiles. Try another filter or clear your search.</p>}

@@ -300,3 +300,9 @@
 }
 .fk-guide .guide-options button[aria-pressed=true] small {color:#ff995d}
 .fk-guide select:focus-visible {outline:3px solid #197993;outline-offset:3px}
+
+.fk-originals .archive-filters {grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:10px}
+.fk-originals .archive-filters select {padding:0 6px}
+@media(max-width:359px){
+    .fk-originals .archive-filters {grid-template-columns:minmax(0,1fr)}
+}

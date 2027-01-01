@@ -14,7 +14,3 @@ export function selectProfileDirty(
 export function selectTempUnitLabel(tempUnit: "C" | "F"): "\u00b0C" | "\u00b0F" {
     return tempUnit === "C" ? "\u00b0C" : "\u00b0F";
 }
-
-export function selectMenuOpen(menuAnchorEl: HTMLElement | null): boolean {
-    return Boolean(menuAnchorEl);
-}

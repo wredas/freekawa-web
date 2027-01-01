@@ -38,7 +38,6 @@ export interface AppState {
     } | null;
     parseOpen: boolean;
     tempUnit: "C" | "F";
-    menuAnchorEl: HTMLElement | null;
     profileDirty: boolean;
     proConvertModalOpen: boolean;
     transferOpen: boolean;
@@ -64,7 +63,6 @@ export const initialAppState: AppState = {
     airDragInfo: null,
     parseOpen: false,
     tempUnit: "C",
-    menuAnchorEl: null,
     profileDirty: false,
     proConvertModalOpen: false,
     transferOpen: false,

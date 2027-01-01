@@ -79,7 +79,7 @@ body {
     align-items:center;
     justify-content:center;
     gap:clamp(5px,1.9vw,9px);
-    margin:0 clamp(7px,2.4vw,14px);
+    margin:0 0 0 8px;
     min-height:44px;
     width:clamp(125px,36vw,166px);
     padding:0 4px;
@@ -113,7 +113,7 @@ body {
     .studio-header .MuiToolbar-root {padding-inline:10px}
     .studio-header .studio-brand {font-size:4.7vw;line-height:1.2}
     .studio-header .studio-brand small {font-size:10px;margin-top:4px}
-    .studio-header button.studio-status:enabled {margin-inline:6px;min-width:120px}
+    .studio-header button.studio-status:enabled {margin-left:6px;min-width:120px}
 }
 #roaster-connection {scroll-margin-top:12px}
 #roaster-connection:focus-visible {outline:2px solid #087099}

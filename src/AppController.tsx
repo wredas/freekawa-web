@@ -78,7 +78,6 @@ import {
     type AppState,
 } from "./app/reducer";
 import {
-    selectMenuOpen,
     selectTempUnitLabel,
 } from "./app/selectors";
 // removed unused FormControl/Select imports
@@ -312,7 +311,6 @@ export default function App() {
         airDragInfo,
         parseOpen,
         tempUnit,
-        menuAnchorEl,
         profileDirty,
         proConvertModalOpen,
         transferOpen,
@@ -343,7 +341,6 @@ export default function App() {
     const setAirDragInfo = setField("airDragInfo");
     const setParseOpen = setField("parseOpen");
     const setTempUnit = setField("tempUnit");
-    const setMenuAnchorEl = setField("menuAnchorEl");
     const setProfileDirty = setField("profileDirty");
     const setProConvertModalOpen = setField("proConvertModalOpen");
     const setTransferOpen = setField("transferOpen");
@@ -485,7 +482,6 @@ export default function App() {
     const pointRadius = 4;
     const airOpacity = 0.15;
     const tempUnitLabel = selectTempUnitLabel(tempUnit);
-    const menuOpen = selectMenuOpen(menuAnchorEl);
     const tempToDisplay = (c: number) =>
         tempUnit === "C" ? c : c * (9 / 5) + 32;
     const tempToDisplayInt = (c: number) => Math.round(tempToDisplay(c));
@@ -1887,13 +1883,6 @@ export default function App() {
                 onConnection={showConnection}
                 connected={bleConnected}
                 available={BLE_DIRECT_SEND_ENABLED && bleSupported}
-                menuAnchorEl={menuAnchorEl}
-                menuOpen={menuOpen}
-                onOpenMenu={setMenuAnchorEl}
-                onCloseMenu={() => setMenuAnchorEl(null)}
-                onNewRecipe={newProfile}
-                onParseLink={() => setParseOpen(true)}
-                parseEnabled={Boolean(messageType)}
             />
         <Container component="main" maxWidth="lg" sx={{ mt: 1, pb: 3 }}>
             <Tabs

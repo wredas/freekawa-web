@@ -1,3 +1,4 @@
+import {Trace,Unlinked} from "./RecordingView";
 import {useEffect, useState} from "react";
 import type {IkawaProfile as Recipe} from "../types/profile";
 import {advance, development, nextStep, sameSettings, type Batch} from "../utils/roastLog";
@@ -45,6 +46,7 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
             {!pending && b.recipe && <button className={primary?"primary":""} onClick={()=>repeat(b.recipe!)}>Repeat roast</button>}
             <span>Loss {loss} · {b.score?b.score+"/10":"Unrated"}</span>
         </div>
+        {b.recordings?.map((id,i)=><Trace key={id} id={id} fc={b.fc} label={"Live recording"+(b.recordings!.length>1?" "+(i+1):"")}/>)}
         <form onSubmit={event=>{event.preventDefault();save(b)}}>
             <details open={pending || undefined}><summary>Weights &amp; cupping notes</summary>
                 <div className="fk-row">
@@ -64,6 +66,7 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
 }
 
 export function useRoastFlow(p:{
+    recordingId?:string; storageError:boolean;
     supported:boolean; busy:boolean; valid:boolean; connect:()=>void; startLive:()=>void;
     editor:()=>void; importLink:()=>void; roast:()=>void;
     selected:Recipe|null; loaded:Recipe|null; connected:boolean; running:boolean;
@@ -73,12 +76,17 @@ export function useRoastFlow(p:{
     const [data,setData]=useState<Store|null>(()=>{try{return read()}catch{return null}});
     const [message,notify]=useState("");
     const [batch,setBatch]=useState<Batch|null>(null);
-    const {selected,loaded,sample,running,connected}=p;
+    const {selected,loaded,sample,running,connected,recordingId}=p;
     const ticks=sample?.validClock?Math.round(sample.roastTimeSeconds*10):0;
     useEffect(()=>{
         if(!connected) setBatch(b=>b&&!b.end?{...b,end:"Disconnected"}:b);
-        else if(running && sample?.validClock) setBatch(b=>b?advance(b,ticks):null);
-    },[sample,connected,running,ticks]);
+        else if(running && sample?.validClock) setBatch(b=>{
+            if(!b||b.end)return b;
+            const next=advance(b,ticks);
+            if(!recordingId||next.end==="Clock reset"||b.recordings?.includes(recordingId))return next;
+            return {...next,recordings:[...(b.recordings??[]),recordingId]};
+        });
+    },[sample,connected,running,ticks,recordingId]);
 
     function persist(update:(s:Store)=>Store,notice:string){
         try {
@@ -98,7 +106,7 @@ export function useRoastFlow(p:{
         if(!running||!sample||!ticks||Date.now()-sample.capturedAt>=2000){
             notify("Waiting for a fresh roast time.");return;
         }
-        const b=advance(batch??{recipe:structuredClone(loaded),when:Date.now(),elapsed:0,fc:null,
+        const b=advance(batch??{recordings:recordingId?[recordingId]:[],recipe:structuredClone(loaded),when:Date.now(),elapsed:0,fc:null,
             green:"50",roasted:"",notes:"",score:""},ticks);
         if(b.end){setBatch(b);return}
         notify("");
@@ -130,12 +138,12 @@ export function useRoastFlow(p:{
     const canChoose=!!chosen;
     return {
         locked:!!batch&&!batch.end,
-        notice:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
+        notice:p.storageError?<div role="alert">Live recording failed. Check browser storage and reload before the next roast.</div>:(!data||message)&&<div role="status" className="fk-row">{message||"Local storage unavailable."}{message&&<button onClick={()=>notify("")}>OK</button>}</div>,
         saveRecipe,
         roast:batch?.end?<div>
             <Review key={batch.when} pending primary={false} batch={batch} repeat={()=>{}}
                 save={b=>{if(saveBatch(b)){setBatch(null);p.history();window.scrollTo(0,0)}}}/>
-            <div className="fk-row"><button onClick={()=>{if(confirm("Discard this unsaved log?"))setBatch(null)}}>Discard log</button></div>
+            <div className="fk-row"><button onClick={()=>{if(confirm("Discard batch details? Live readings will remain in History."))setBatch(null)}}>Discard details</button></div>
         </div>:live?<article className="fk-box">
             <small>{batch?.end|| (running?"Live log":"Log paused")} · {name(batch?batch.recipe:loaded)}</small>
             {batch&&<Metrics batch={batch}/>}
@@ -146,8 +154,8 @@ export function useRoastFlow(p:{
                     {batch?.fc!=null&&<button onClick={()=>setBatch({...batch,fc:null})}>Undo first crack</button>}
                     {batch&&<button disabled={!running} onClick={()=>mark(false)}>Mark cooling</button>}
                 </div>
-                <p>{step==="cooling"?"Recipe time reached. Waiting for the clock to reset.":!running?"Resume Live to continue.":loaded?"Log stops at recipe end. Mark cooling if it starts early.":"No profile read. Mark cooling manually."} Logging only.</p>
-            {batch&&<button onClick={()=>{if(confirm("Discard this unsaved log?"))setBatch(null)}}>Discard log</button>}
+                <p>{step==="cooling"?"Recipe time reached. Waiting for the clock to reset.":!running?"Resume Live to continue.":loaded?"Log stops at recipe end. Mark cooling if it starts early.":"No profile read. Mark cooling manually."} Live readings are saved in this browser.</p>
+            {batch&&<button onClick={()=>{if(confirm("Discard batch details? Live readings will remain in History."))setBatch(null)}}>Discard details</button>}
         </article>:<article className="fk-box">
             {!selected?<div className="studio-screen fk-empty">
                 <small>Roast · IKAWA Home</small>
@@ -210,6 +218,6 @@ export function useRoastFlow(p:{
                 </div>
             </article>
         </>,
-        history:<>{data?.batches.length?data.batches.map(review):<article className="fk-box"><h3>No batches yet</h3><p>Start Live and log a batch in Roast.</p><div className="fk-row"><button className="primary" onClick={p.roast}>Go to Roast</button></div></article>}</>
+        history:<>{data?.batches.length?data.batches.map(review):<article className="fk-box"><h3>No batches yet</h3><p>Start Live and log a batch in Roast.</p><div className="fk-row"><button className="primary" onClick={p.roast}>Go to Roast</button></div></article>}<Unlinked current={recordingId} linked={data?.batches.flatMap(b=>b.recordings??[])??[]}/></>
     }
 }

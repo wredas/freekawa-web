@@ -1,3 +1,4 @@
+import {Recorder} from "./ble/recordings";
 import {useRoastFlow} from "./components/RoastFlow";
 import { clock } from "./utils/editor";
 import { editorSnapshot } from "./ble/sessions";
@@ -384,6 +385,10 @@ export default function App() {
     const [bleProfileSchema, setBleProfileSchema] = useState(1);
     const [bleLoadedProfile, setBleLoadedProfile] =
         useState<IkawaProfile | null>(null);
+    const [storageError,setStorageError]=useState(false);
+    const [recorder]=useState(()=>new Recorder(()=>setStorageError(true)));
+    const recordingProfile=useRef(bleLoadedProfile);
+    recordingProfile.current=bleLoadedProfile;
     const [bleTelemetryRunning, setBleTelemetryRunning] = useState(false);
     const [bleTelemetryBusy, setBleTelemetryBusy] = useState(false);
     const [bleTelemetryError, setBleTelemetryError] = useState<string | null>(
@@ -516,6 +521,7 @@ export default function App() {
             if (monitorLink.current) setLinkLost(true);
             monitorLink.current = false;
             diagnostics.mark("disconnected");
+            recorder.close("Disconnected");
             diagnostics.setCurve();
             setTransferNote("");
             setBleConnected(false);
@@ -1624,6 +1630,7 @@ export default function App() {
         stopTelemetryInterval();
         await queueBleCommand({
             task: async () => {
+            recorder.close("Disconnected");
             monitorLink.current = false;
             try {
                 await diagnostics.track("disconnect", () => client.disconnect());
@@ -1815,9 +1822,12 @@ export default function App() {
                         chartSession.current = diagnostics.sessionId;
                         setBleTelemetryHistory([]);
                     }
+                    recorder.append(diagnostics.sessionId,sample,status.respMachStatusGetAll!,
+                        ()=>recordingProfile.current?editorSnapshot(recordingProfile.current):null);
                     setBleTelemetrySample(sample);
                     setBleTelemetryHistory((prev) => [...prev.slice(-119), sample]);
                 } catch (error) {
+                    recorder.miss();
                     setBleTelemetryError(
                         error instanceof Error ? error.message : String(error),
                     );
@@ -1838,10 +1848,12 @@ export default function App() {
     };
     const handleBleStopTelemetry = () => {
         diagnostics.mark("stop");
+        recorder.close("Live stopped");
         stopTelemetryInterval();
     };
 
     const flow = useRoastFlow({
+        recordingId:recorder.id, storageError,
         supported:BLE_DIRECT_SEND_ENABLED && bleSupported, busy:bleBusy, valid:canDirectBleSend,
         connect:handleBleConnect, startLive:handleBleStartTelemetry,
         editor:()=>setActiveTab("editor"), roast:()=>setActiveTab("roaster"), importLink:()=>setParseOpen(true),

@@ -2,6 +2,7 @@ import type { IkawaProfile } from "../types/profile";
 
 // Use device ticks (tenths of a second) throughout, including first crack.
 export interface Batch {
+    recordings?: string[];
     when: number;
     recipe: IkawaProfile | null;
     elapsed: number;

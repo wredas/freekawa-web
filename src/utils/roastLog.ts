@@ -10,8 +10,28 @@ export interface Batch {
     end?: "Profile end" | "Marked cooling" | "Clock reset" | "Disconnected";
     green: string;
     roasted: string;
+    weightLoss?: {grams:number; percent:number} | null;
     notes: string;
     score: string;
+}
+
+// Keep entered weights authoritative, including for batches saved before loss was stored.
+export function weights({green,roasted}: Pick<Batch,"green"|"roasted">){
+    const grams=(input:string)=>{
+        const n=Number(input);
+        return Number.isFinite(n)&&n>0?n:null;
+    };
+    const greenGrams=grams(green);
+    const roastedGrams=grams(roasted);
+    const loss=greenGrams!==null && roastedGrams!==null && roastedGrams<greenGrams
+        ? {grams:Number((greenGrams-roastedGrams).toFixed(2)),
+           percent:Number(((greenGrams-roastedGrams)*100/greenGrams).toFixed(2))}
+        : null;
+    return {greenGrams,roastedGrams,loss};
+}
+
+export function withWeightLoss(b:Batch):Batch{
+    return {...b,weightLoss:weights(b).loss};
 }
 
 export function advance(b: Batch, ticks: number): Batch {

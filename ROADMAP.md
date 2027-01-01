@@ -2,7 +2,7 @@
 
 **Status · 2027-01-01** · [Studio](https://wredas.github.io/freekawa-web/) · [Reviewed revision](https://github.com/wredas/freekawa-web/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
 
-**Next offline — verify a complete batch export.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
+**Next offline — verify browser persistence and downloads.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
 
 **Next with the Home roaster — read only first.** Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
 
@@ -13,9 +13,9 @@
 | 1 · Studio design | Shipped | Roast, Library, Editor and History use the Studio design, with Bluetooth feedback, graph/table editing, time controls and first-crack metrics. [Design reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1). |
 | 2 · Functional migration | Core shipped | Recipe creation, import, editing, PRO simplification, Bluetooth transfer and Live are wired up. Recheck the [legacy inventory](docs/studio-feature-inventory.md) against current scope. Home app link export was intentionally retired. |
 | 3 · Hardware verification | Pending device checks | Confirm transfer replies, sensor identity, session boundaries, cooling behavior and the start target. Earlier connection or send success covers only part of this phase. |
-| 4 · Roast export | Partially shipped | History exports individual Live recordings as JSON. Complete batch export and browser persistence checks remain open. |
+| 4 · Roast export | Implemented · browser checks pending | History exports the full saved batch (JSON), readings (CSV or per-run JSON), or recipe (JSON). Verify download after reload on mobile. |
 | 5 · Recipe library | Shipped | Local save, edit, duplicate, Save as, unique names, Manual, Guided and Explore are available. |
-| 6 · Roast history | Core shipped | Local batch snapshots, first crack, development time, DTR, weights, notes, score, repeat and linked or unlinked Live recordings. Confirm batch boundaries on hardware. |
+| 6 · Roast history | Core shipped | Local batch snapshots, first crack, development time, DTR, weights, weight loss in grams and percent, notes, score, repeat and linked or unlinked Live recordings. Confirm batch boundaries on hardware. |
 | 7 · Advanced analytics | Planned | History can inspect one trace. Cross-roast comparisons and validated tracking error remain open. |
 
 ## Library and Guided
@@ -27,7 +27,7 @@
 
 ## Phase 0.5 fix list
 
-Local review on 2027-01-01 passed 16 tests, TypeScript checks and the production build. Hardware evidence is tracked separately below.
+Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production build. Hardware evidence is tracked separately below.
 
 ### High priority
 
@@ -51,13 +51,16 @@ Local review on 2027-01-01 passed 16 tests, TypeScript checks and the production
 - [ ] **Rounding.** Check for collisions after conversion to device units and verify device behavior before relaxing validation.
 - [ ] **Split up AppController.** Sessions, recordings and recipe utilities have separate modules. Extract remaining validation and transfer orchestration independently of behavior changes.
 
-## Prepare for roast export during phase 2
+## Phase 4 · Batch export
 
 - [x] Separate the rolling 120-sample chart from [IndexedDB recording storage](src/ble/recordings.ts). Snapshot the loaded profile when available, record gaps and expose [JSON export per recording](src/components/RecordingView.tsx). Keep [diagnostics](docs/offline-testing.md#local-diagnostics) separate.
 - [x] Offline spot check with 180 synthetic samples, an in-memory writer and JSON serialization. First and last readings survived, zero remained distinct from missing and invalid values, and a later profile edit left the snapshot unchanged.
 - [ ] Repeat through IndexedDB and the actual download after reload. Check interrupted writes, missing snapshots, reconnects, and capture through cooldown. Flag incomplete recordings.
-- [ ] Export one complete batch with its saved recipe, linked segments, timestamps, units, first crack, weights and notes. Distinguish machine readback, editor draft, sensor readings and reported setpoint. Keep recipe-only and readings-only options.
-- [ ] Evaluate CSV for analysis and Artisan compatibility separately.
+- [x] [Full roast JSON](src/utils/roastExport.ts) uses saved loaded-profile snapshots, linked Live segments, timestamps, units, first crack, development, DTR, weights, loss, rating and notes. Exclude current drafts, device tokens and share IDs. Mark missing or interrupted data. Linked recordings may extend beyond batch boundaries.
+- [x] Store loss with new or edited batches. Recalculate from green and roasted weights for existing records. Leave unknown loss empty.
+- [x] [Offline tests](tests/roastExport.test.mjs) cover 800 simulated samples across two segments, missing recordings, unchanged snapshots, CSV and redaction.
+- [x] Offer readings CSV and recipe-only JSON separately.
+- [ ] Evaluate Artisan compatibility separately.
 
 ## Phase 3 profile transfer replies
 

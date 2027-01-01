@@ -1,10 +1,11 @@
 import chamber from "../assets/chamber.webp";
 import {copyEntry,copyName,type Entry,nameError,NameConflict,upgradeLibrary,LibraryConflict,saveEntry} from "../utils/library";
 import {generateDeviceToken} from "../utils/deviceToken";
+import {RoastExport} from "./RoastExport";
 import {Trace,Unlinked} from "./RecordingView";
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import type {IkawaProfile as Recipe} from "../types/profile";
-import {advance, development, nextStep, sameSettings, type Batch} from "../utils/roastLog";
+import {advance, development, nextStep, sameSettings, weights, withWeightLoss, type Batch} from "../utils/roastLog";
 import {clock} from "../utils/editor";
 import type {LiveSample} from "../ble/temperature";
 
@@ -45,14 +46,15 @@ function Metrics({batch:b}:{batch:Batch}){
 }
 function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;primary:boolean;batch:Batch;save:(b:Batch)=>void;repeat:(p:Recipe)=>void}){
     const [b,set]=useState(batch);
-    const loss=Number(b.green)>0 && Number(b.roasted)>0 && +b.roasted<+b.green
-        ? ((1-Number(b.roasted)/Number(b.green))*100).toFixed(1)+"%" : "—";
+    const {loss}=weights(b);
+    const dirty=b.green!==batch.green||b.roasted!==batch.roasted||b.score!==batch.score||b.notes!==batch.notes;
     return <article className="fk-box">
         <small>{new Date(b.when).toLocaleString()} · {b.end}</small>
         <h3>{name(b.recipe)}</h3><Metrics batch={b}/>
         <div className="fk-row">
             {!pending && b.recipe && <button className={primary?"primary":""} onClick={()=>repeat(b.recipe!)}>Repeat roast</button>}
-            <span>Loss {loss} · {b.score?b.score+"/10":"Unrated"}</span>
+            <span aria-live="polite">Weight loss <strong>{loss?loss.grams.toFixed(1)+" g · "+loss.percent.toFixed(1)+"%":"—"}</strong></span>
+            <span>{b.score?b.score+"/10":"Unrated"}</span>
         </div>
         {b.recordings?.map((id,i)=><Trace key={id} id={id} fc={b.fc} label={"Live recording"+(b.recordings!.length>1?" "+(i+1):"")}/>)}
         <form onSubmit={event=>{event.preventDefault();save(b)}}>
@@ -61,15 +63,17 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
                     {(["green","roasted","score"] as const).map(field=><label key={field}>
                         {{green:"Green (g)",roasted:"Roasted (g)",score:"Rating / 10"}[field]}
                         <input type="number" step={field==="score"?1:0.1} min={field==="score"?1:0.1}
-                            max={field==="score"?10:field==="green"?50:Math.round(+b.green*10-1)/10}
+                            max={field==="score"?10:field==="green"?50:b.green?Math.round(+b.green*10-1)/10:50}
                             value={b[field]} onChange={e=>set({...b,[field]:e.target.value})}/>
                     </label>)}
                 </div>
+                <p>{loss?"Weight loss · "+loss.grams.toFixed(1)+" g ("+loss.percent.toFixed(1)+"%)":b.green&&b.roasted?"Roasted weight must be less than green weight.":"Enter both weights to calculate weight loss."}</p>
                 <label>Notes<textarea value={b.notes} onChange={e=>set({...b,notes:e.target.value})}/></label>
                 {!pending&&<button>Save details</button>}
             </details>
             {pending&&<div className="fk-row"><button className="primary">Save roast</button></div>}
         </form>
+        {!pending&&<RoastExport batch={batch} dirty={dirty}/>}
     </article>
 }
 
@@ -164,7 +168,7 @@ export function useRoastFlow(p:{
         },"Duplicate selected in Library."))pick(id!);
     }
     function saveBatch(b:Batch){
-        return persist(s=>({...s,batches:[b,...s.batches.filter(i=>i.when!==b.when)].sort((a,b)=>b.when-a.when)}),"Batch saved on this device.");
+        return persist(s=>({...s,batches:[withWeightLoss(b),...s.batches.filter(i=>i.when!==b.when)].sort((a,b)=>b.when-a.when)}),"Batch saved on this device.");
     }
     function mark(first:boolean){
         if(!running||!sample||!ticks||Date.now()-sample.capturedAt>=2000){

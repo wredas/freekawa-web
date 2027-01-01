@@ -1,50 +1,63 @@
 # FreeKawa Studio roadmap
 
-**Next up — Reliability checks before the Studio redesign.** The first release should let an IKAWA Home user create, edit, transfer and monitor a recipe in the new interface while retaining the workflows in the [feature inventory](docs/studio-feature-inventory.md).
+**Status · 2027-01-01** · [Studio](https://wredas.github.io/freekawa-web/) · [Reviewed revision](https://github.com/wredas/freekawa-web/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
 
-| Phase | Status | Outcome |
+**Next offline — verify a complete batch export.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
+
+**Next with the Home roaster — read only first.** Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
+
+| Phase | Status | Current scope and remaining work |
 | --- | --- | --- |
-| 0 · Foundation | Complete | Our fork has its own [Pages site](https://wredas.github.io/freekawa-web/), recipe checks, automated builds and migration notes. |
-| 0.5 · Reliability | Next | [Reproduce and fix reliability issues](#phase-05-fix-list) offline. Carry hardware checks into phase 3. |
-| 1 · Studio design | Planned | Use the [Studio reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1) for navigation, the recipe editor, charts and live view. Use type specimen 04 (Space Grotesk Medium for headings and controls, Regular for body copy, DM Mono for readings and WREDAS). Design for desktop and mobile, with clear feedback when Bluetooth is unavailable. |
-| 2 · Functional migration | Planned | Reconnect existing editor, import, conversion, export and roaster workflows. Reuse the current libraries. Check the inventory and prepare full-session capture for phase 4. |
-| 3 · Hardware verification | Planned | Start with read-only checks on IKAWA Home. Verify profile values and telemetry, then check transfer and readback under supervision using the [hardware checklist](docs/offline-testing.md#later-hardware-verification). |
-| 4 · Roast export | Planned after v1 | Export the recipe, measured data or both together for one roast. |
-| 5 · Recipe library | Future | Save, organize and duplicate recipes. |
-| 6 · Roast history | Future | Keep past sessions with their recipe, measurements, notes and results. |
-| 7 · Advanced analytics | Future | Compare roasts and investigate how measured curves differ from targets. |
+| 0 · Foundation | Complete | Fork, GitHub Pages, automated builds and recipe tests are in place. |
+| 0.5 · Reliability | In progress | Readback comparison, diagnostics, missing-temperature handling and editor checks are in place. [Remaining checks](#phase-05-fix-list) include polling races and device behavior. |
+| 1 · Studio design | Shipped | Roast, Library, Editor and History use the Studio design, with Bluetooth feedback, graph/table editing, time controls and first-crack metrics. [Design reference](https://github.com/wredas/freekawa-web/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1). |
+| 2 · Functional migration | Core shipped | Recipe creation, import, editing, PRO simplification, Bluetooth transfer and Live are wired up. Recheck the [legacy inventory](docs/studio-feature-inventory.md) against current scope. Home app link export was intentionally retired. |
+| 3 · Hardware verification | Pending device checks | Confirm transfer replies, sensor identity, session boundaries, cooling behavior and the start target. Earlier connection or send success covers only part of this phase. |
+| 4 · Roast export | Partially shipped | History exports individual Live recordings as JSON. Complete batch export and browser persistence checks remain open. |
+| 5 · Recipe library | Shipped | Local save, edit, duplicate, Save as, unique names, Manual, Guided and Explore are available. |
+| 6 · Roast history | Core shipped | Local batch snapshots, first crack, development time, DTR, weights, notes, score, repeat and linked or unlinked Live recordings. Confirm batch boundaries on hardware. |
+| 7 · Advanced analytics | Planned | History can inspect one trace. Cross-roast comparisons and validated tracking error remain open. |
+
+## Library and Guided
+
+- [x] Bundle 60 Home templates and 99 distinct [original curves](src/data/originals.ts) from 45 coffees. Four ambiguous starts are preview-only. Twelve originals need a cooling adjustment for Studio. Preserve source values and show the adjustment.
+- [x] Group experimental methods in Explore and filter by variety, brew method and search terms.
+- [x] Offer [Guided suggestions](src/utils/guided.ts) using documented coffee attributes and a taste-based starting point. Show incomplete matches and keep Manual available.
+- [ ] Evaluate suggestions against recorded roasts and cupping notes before treating them as predictions.
 
 ## Phase 0.5 fix list
 
-Start each fix with a failing offline test where possible. The observations below come from code review and synthetic inputs. Record supervised device results separately in phase 3.
+Local review on 2027-01-01 passed 16 tests, TypeScript checks and the production build. Hardware evidence is tracked separately below.
 
 ### High priority
 
-Offline diagnostics now capture profile replies, readbacks and live temperature gaps. See [local diagnostics](docs/offline-testing.md#local-diagnostics). Hardware reply semantics, other missing sensor fields and full session separation remain open.
-
-- [ ] **Verify profile transfers.** The handler now records the reply and compares a separate readback. Validate this on hardware. Compare the intended curve, airflow and cooldown in device units. Test rejection, timeout, disconnect and mismatch. Never label the draft as verified on failure or retry a write automatically. Keep confirmation rules provisional until we [record actual transfer replies in phase 3](#phase-3-profile-transfer-replies).
-- [ ] **Preserve missing measurements.** The live readout now preserves missing bean temperatures and setpoints separately from zero. Keep missing or invalid readings distinct from zero through decoding, display, charts, calculations and export. Test all three cases and show gaps without inventing samples.
+- [x] **Transfer handling.** Capture the reply, compare an independent readback with sent settings and report differences or an unconfirmed transfer.
+- [ ] **Transfer verification.** Check rejection, timeout, disconnect and mismatch. Never show a failed transfer as verified or retry writes automatically. Confirm [reply semantics](#phase-3-profile-transfer-replies) on hardware.
+- [x] **Missing temperatures.** Preserve missing or invalid tempBelow and setpoint as null while retaining explicit zero.
+- [ ] **Other readings.** Audit remaining fields through decoding, chart gaps, calculations and export. Verify physical sensor labels before interpreting “Actual” or computing tracking error.
 
 ### Medium priority
 
-- [ ] **Separate live sessions.** Diagnostics v2 links session IDs to editor snapshots and readback evidence. The rolling chart resets on new sessions. Verify clock resets, cooling, reconnects and repeated batches on hardware before treating Live segments as physical roasts.
-- [ ] **Unify recipe validation.** An offline test showed that a missing cooldown point passes editor validation but fails device mapping. Show the reason before Send. Share required checks while preserving format-specific rules. Test missing points and time limits, including the 720 s boundary.
-- [ ] **Prevent stale share links.** If encoding an edited recipe fails, block copying or opening the old link as the current draft. Test failure followed by successful re-encoding.
-- [ ] **Check monitoring restart races.** Simulate Stop or disconnect during the first status request and during a command that pauses polling. A late completion must not restart monitoring. An intentional restart should create only one polling loop.
+- [x] **Separate Live sessions.** Diagnostics associate snapshots and readbacks with sessions. A new session resets the rolling chart and starts a separate recording.
+- [ ] **Verify physical batches.** Check device clock resets, cooling, reconnects and repeated batches against the linked recordings.
+- [x] **Missing cooldown.** Editor validation now blocks Send when temperature, airflow or cooling points are missing.
+- [ ] **Unify validation.** Test editor and device mapping against the same required fields and time limits, including the 720 s boundary. Keep format-specific rules explicit.
+- [x] **Stale Home share links.** Closed by removal of the outgoing Home link workflow. Incoming recipe links remain supported.
+- [ ] **Monitoring restart races.** Simulate Stop or disconnect during the first status request and during a command that pauses polling. A late completion must not restart monitoring. An intentional restart should create only one polling loop.
 
 ### Lower priority
 
-- [ ] **Resolve duplicate timestamps.** Test equal times within each curve, including after rounding. Determine supported behavior before changing validation. Explain rejected points and avoid silent edits.
-- [ ] **Split up AppController.** During phase 2, move validation, transfer and session handling into separate testable modules. Keep structural changes separate from intentional behavior changes.
+- [x] **Duplicate timestamps.** Editor validation rejects non-increasing temperature and airflow times. Explore blocks opening the four ambiguous originals in the editor.
+- [ ] **Rounding.** Check for collisions after conversion to device units and verify device behavior before relaxing validation.
+- [ ] **Split up AppController.** Sessions, recordings and recipe utilities have separate modules. Extract remaining validation and transfer orchestration independently of behavior changes.
 
 ## Prepare for roast export during phase 2
 
-The current live view retains 120 samples. At the nominal 500 ms polling interval that covers about one minute. Keep chart rendering separate from session storage so a rolling chart cannot discard earlier measurements needed for export.
-
-- Keep a snapshot of the recipe associated with the roast, including temperature, airflow, cooldown and metadata. Distinguish the editor draft from a profile read from the machine.
-- Retain every received sample from session start through cooldown with timestamps, units and available readings. Preserve gaps and flag incomplete recordings. Keep targets distinguishable from measurements.
-- Check with a session longer than 120 samples. The export must still contain the first and last samples, and later edits must leave the session recipe unchanged.
-- Candidate formats include CSV for analysis and JSON for a complete session. Evaluate Artisan compatibility separately.
+- [x] Separate the rolling 120-sample chart from [IndexedDB recording storage](src/ble/recordings.ts). Snapshot the loaded profile when available, record gaps and expose [JSON export per recording](src/components/RecordingView.tsx). Keep [diagnostics](docs/offline-testing.md#local-diagnostics) separate.
+- [x] Offline spot check with 180 synthetic samples, an in-memory writer and JSON serialization. First and last readings survived, zero remained distinct from missing and invalid values, and a later profile edit left the snapshot unchanged.
+- [ ] Repeat through IndexedDB and the actual download after reload. Check interrupted writes, missing snapshots, reconnects, and capture through cooldown. Flag incomplete recordings.
+- [ ] Export one complete batch with its saved recipe, linked segments, timestamps, units, first crack, weights and notes. Distinguish machine readback, editor draft, sensor readings and reported setpoint. Keep recipe-only and readings-only options.
+- [ ] Evaluate CSV for analysis and Artisan compatibility separately.
 
 ## Phase 3 profile transfer replies
 
@@ -59,13 +72,13 @@ Investigate whether a **Finish cooling** button could safely shorten the wait be
 - Observe normal cooldowns under supervision using read-only telemetry. Record firmware version, programmed duration, elapsed time, temperatures and state transitions. Check whether the machine signals readiness and whether time, temperature or both govern completion.
 - Document the evidence and remaining unknowns. Only propose a control if the machine explicitly supports the request and enforces its own safety limits. Keep all protections intact and require device confirmation before showing completion. If support remains unclear, keep cooling read-only.
 
-## Alongside the redesign
+## Upstream follow-up
 
-Track [upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) before changing editor constraints. Review hardware assumptions separately. Keep the farm-name import fix independent of the redesign so it can be proposed upstream.
+- [ ] [Upstream PR #10](https://github.com/tylergunderson/freekawa-web/pull/10) was open at review. Recheck its editor constraints before adopting changes. Verify hardware assumptions separately.\n- [ ] Reproduce nested farm-name loss on import without share IDs and isolate a fix for upstream.
 
 ## Phase 3 · Identify the temperature signals
 
-Before using Actual, Target or Deviation, establish what the Home reports. The protocol library calls tempBelow beanTempC. That name alone does not identify the physical sensor. [IKAWA Home describes inlet air](https://ikawahome.com/blogs/home/how-does-the-ikawa-home-roasting-system-work) without specifying the Bluetooth field.
+History currently labels a reading “Actual”. Treat that label as provisional until the Home signal is identified. The protocol library calls tempBelow beanTempC. That name alone does not identify the physical sensor. [IKAWA Home describes inlet air](https://ikawahome.com/blogs/home/how-does-the-ikawa-home-roasting-system-work) without specifying the Bluetooth field.
 
 - During a supervised normal roast, use read-only monitoring of a known profile. Record tempSensor from profile readback, pidSensor, tempAbove, tempBelow, filtered variants, state, device time and setpoint where present. Seek independent confirmation of the sensor mapping. Correlation alone cannot identify the control input.
 - Compare setpoint with the linear estimate from the readback at the same device times, both at knots and between them. Report timing offsets, rounding and residuals by roast phase. Separate preheat and cooling. Repeat on a different curve before generalizing.
@@ -73,7 +86,7 @@ Before using Actual, Target or Deviation, establish what the Home reports. The p
 
 ## Phase 3 · Verify IKAWA Home start temperature
 
-- [ ] **Check whether the first temperature target can differ from 50 °C.** All 60 bundled templates start at 00:00 and 50 °C. The original editor uses this convention for Home share links. A firmware requirement remains unconfirmed.
+- [ ] **Check whether the first temperature target can differ from 50 °C.** All 60 templates start at 00:00 and 50 °C. Four Home originals also specify a second temperature at 00:00. This does not establish how firmware handles them. The original editor uses this convention for Home share links. A firmware requirement remains unconfirmed.
 - [ ] **Offline first.** Inspect older saved profiles and exports for other first targets. Distinguish the point at 00:00 from the first editable point and the measured temperature.
 - [ ] **On the Home roaster.** Read the stored profile before changing anything. Compare the original recipe, device readback and observed preheat setpoint. Record any differences before revisiting the editor lock. Track start airflow separately.
 

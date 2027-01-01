@@ -109,7 +109,7 @@ export function useRoastFlow(p:{
     editor:()=>void; importLink:()=>void; roast:()=>void;
     selected:Recipe|null; loaded:Recipe|null; connected:boolean; running:boolean;
     sample:LiveSample|null; select:(r:Recipe,edit:boolean)=>void;
-    library:()=>void; create:()=>void; transfer:()=>void; history:()=>void;
+    library:()=>void; explore:()=>void; create:()=>void; transfer:()=>void; history:()=>void;
 }){
     const [data,setData]=useState<Store|null>(()=>{try{return read()}catch{return null}});
     const [message,notify]=useState("");
@@ -283,9 +283,12 @@ export function useRoastFlow(p:{
         </article>,
         last:!batch&&!running&&data?.batches.length?<><h3>Last batch</h3>{review(data.batches[0],1)}</>:null,
         library:<>
+            <div className="fk-row">
+                <button onClick={p.explore}>Explore IKAWA originals →</button>
+            </div>
             <div className="fk-row"><h3>Choose recipe</h3>{canChoose&&<button onClick={p.create}>+ New recipe</button>}</div>
             <article className="fk-box">
-                {!canChoose?<><h3>Your library is empty</h3><p>{selected?"Save your current recipe or start from a template.":"Pick a starting profile, then adjust it in Editor."}</p></>:
+                {!canChoose?<><h3>No saved recipes yet</h3><p>{selected?"Save your current recipe or start from a template.":"Pick a starting profile, then adjust it in Editor."}</p></>:
                 recipes.map(({id,recipe:r})=><button key={id} className="fk-pick" aria-pressed={id===chosen.id} onClick={()=>pick(id)}>
                     <span><strong>{id===chosen.id?"✓ ":""}{name(r)}</strong><small>{mmss(r.curve_points.slice(-1)[0]?.x??NaN)} roast</small></span>
                     <Preview recipe={r}/>

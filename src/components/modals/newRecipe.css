@@ -241,3 +241,38 @@
     .fk-maker > * {flex-shrink:0}
     .fk-maker #maker {flex-grow:1}
 }
+
+.fk-originals select {
+    display:block;
+    width:100%;
+    margin-top:5px;
+    background:#fcfcf7;
+    color:inherit;
+    border:1px solid #a4a59e;
+    border-radius:7px;
+    height:44px;
+    padding:0 10px;
+    font:500 16px "Space Grotesk",sans-serif;
+}
+.fk-originals h2 {margin:0;line-height:1.15;letter-spacing:-.04em}
+.fk-originals p {font-size:14px;color:#50564e;margin:5px 0}
+.fk-originals .notice {background:#fff1d9;padding:10px;border-radius:8px;color:#704115}
+.fk-originals .key.back {flex:none;padding:6px 15px}
+.fk-originals .original-list {display:grid;gap:8px;padding-bottom:12px}
+.fk-originals .original-list button {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 26%;
+    align-items:center;
+    text-align:left;
+    gap:10px;
+    padding:12px;
+    background:#fafaf5;
+    border:1px solid #c1c3ba;
+    box-shadow:0 2px #c5c6be;
+    border-radius:10px;
+}
+.fk-originals .original-list button:active {transform:translateY(2px);box-shadow:none}
+.fk-originals .original-list span {display:block;font-size:14px;overflow-wrap:anywhere}
+.fk-originals .original-list strong {font-size:16px}
+.fk-originals .original-list small {display:block;margin-top:6px;color:#51564b}
+.fk-originals .original-list svg {background:#242821;width:100%;border-radius:5px}

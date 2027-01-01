@@ -1,3 +1,4 @@
+import {originals} from "./data/originals";
 import type {TemplateCurve} from "./utils/templateCurve";
 import {Recorder} from "./ble/recordings";
 import {useRoastFlow} from "./components/RoastFlow";
@@ -552,7 +553,9 @@ export default function App() {
     });
 
     // Show new profile modal
+    const [exploring,setExploring]=useState(false);
     const newProfile = () => {
+        setExploring(false);
         setNewProfileModalOpen(true);
     };
 
@@ -561,7 +564,8 @@ export default function App() {
         const template = NEW_PROFILE_TEMPLATES.find(
             (item) => item.id === templateId,
         );
-        if (!template) {
+        const original = originals.find(item=>item.id===templateId);
+        if (!template && !original) {
             console.error("Unknown template id:", templateId);
             return;
         }
@@ -572,8 +576,10 @@ export default function App() {
         }
 
         try {
-            const res = tryParseInputToObject(template.roastProfileLink);
-            const obj = res.obj as Record<string, any>;
+            const obj: Record<string, any> = template
+                ? tryParseInputToObject(template.roastProfileLink).obj
+                : {version:1,metadata:original?.coffee};
+            const fallback=original?.coffee || template?.process || "";
 
             const parsedMetadata = normalizeMetadata(obj);
 
@@ -585,9 +591,9 @@ export default function App() {
                 "farm" in parsedMetadata ? parsedMetadata.farm : undefined;
             const forkedMetadata = {
                 origin:
-                    parsedMetadata.origin || parsedFarm || template.process,
+                    parsedMetadata.origin || parsedFarm || fallback,
                 farm:
-                    parsedFarm || parsedMetadata.origin || template.process,
+                    parsedFarm || parsedMetadata.origin || fallback,
                 spare:
                     "spare" in parsedMetadata
                         ? parsedMetadata.spare || ""
@@ -1841,7 +1847,7 @@ export default function App() {
         editor:()=>setActiveTab("editor"), roast:()=>setActiveTab("roaster"), importLink:()=>setParseOpen(true),
         selected:profile as IkawaProfile | null, loaded:bleLoadedProfile, connected:bleConnected,
         sample:bleTelemetrySample, running:bleTelemetryRunning,
-        create:newProfile, library:()=>setActiveTab("library"), history:()=>setActiveTab("history"),
+        create:newProfile, explore:()=>{setExploring(true);setNewProfileModalOpen(true)}, library:()=>setActiveTab("library"), history:()=>setActiveTab("history"),
         transfer:()=>setTransferOpen(true),
         select:(recipe,edit)=>{
             lastParsedProfileRef.current=JSON.stringify(recipe);
@@ -1996,6 +2002,7 @@ export default function App() {
 
             <NewProfileDialog
                 open={newProfileModalOpen}
+                explore={exploring}
                 onClose={() => setNewProfileModalOpen(false)}
                 entries={flow.entries}
                 templates={NEW_PROFILE_TEMPLATES}

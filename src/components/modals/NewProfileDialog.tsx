@@ -1,4 +1,4 @@
-import {useMemo,useState} from "react";
+import {useLayoutEffect,useMemo,useRef,useState} from "react";
 import Dialog from "@mui/material/Dialog";
 import type {MessageType} from "../../types/protobuf";
 import type {NewProfileTemplate,NewProfileTemplateId} from "../../data/newProfileTemplates";
@@ -7,10 +7,13 @@ import {templateCurve,type TemplateCurve} from "../../utils/templateCurve";
 import {nameError,type Entry} from "../../utils/library";
 import {MAX_AIRFLOW_RAW} from "../../rules";
 import {clock} from "../../utils/editor";
+import {originalCurve,findOriginals} from "../../utils/originals";
+import {originals} from "../../data/originals";
 import "./newRecipe.css";
 
 interface Props {
     open:boolean;
+    explore?:boolean;
     onClose:()=>void;
     messageType:MessageType;
     templates:NewProfileTemplate[];
@@ -56,7 +59,7 @@ function Preview({points,index}:{points:TemplateCurve;index:number}){
         </g>
     }
     return <section className="screen">
-        <div className="legend"><span>IKAWA / {String(index+1).padStart(2,"0")}</span><span>Temp °C</span><span>Airflow %</span></div>
+        <div className="legend"><span>IKAWA / {index<0?"HOME":String(index+1).padStart(2,"0")}</span><span>Temp °C</span><span>Airflow %</span></div>
         <svg id="plot" viewBox="0 0 348 119" role="img" aria-label="Temperature and airflow targets over time">
             <rect x={x(end)} y={8} width={320-x(end)} height="92" fill="#92d7d9" opacity=".09"/>
             <g fontSize="9" fill="#b9c1b6" fontFamily="DM Mono, monospace">
@@ -126,9 +129,89 @@ function Maker({templates,messageType,onClose,onSelectTemplate,entries}:Props){
     </form>
 }
 
+function Explore({entries,onSelectTemplate,onClose,messageType}:Props){
+    const [query,search]=useState("");
+    const [brew,setBrew]=useState("All");
+    const [tag,setTag]=useState("All");
+    const [choice,choose]=useState("");
+    const [name,rename]=useState<string|null>(null);
+    const form=useRef<HTMLFormElement>(null);
+    const listTop=useRef(0);
+    useLayoutEffect(()=>{
+        const paper=form.current?.closest(".fk-maker-paper");
+        if(paper)paper.scrollTop=choice?0:listTop.current;
+    },[choice]);
+    const results=useMemo(()=>findOriginals(query,brew,tag),[query,brew,tag]);
+    const selected=results.find(r=>r.id===choice);
+    const curve=selected&&originalCurve(selected);
+    const base=selected?selected.coffee.split(",")[0]+" · "+selected.brew:"";
+    let suggested=base;
+    if(base)for(let n=2;nameError(entries,suggested);n++)suggested=base+" "+n;
+    const current=name??suggested;
+    const problem=nameError(entries,current);
+    const ready=curve&&!curve.reviewOnly&&!problem&&messageType;
+    const reset=()=>{search("");setTag("All");setBrew("All")};
+    return <form ref={form} className="fk-maker fk-originals" onSubmit={event=>{
+        event.preventDefault();
+        if(selected&&curve&&ready)onSelectTemplate(selected.id,current.trim().replace(/\s+/g," "),curve.points);
+    }}>
+        <header><div><small>Library / IKAWA Home</small><h1 id="new-recipe-title">{selected?"Recipe preview":"Explore originals"}</h1></div>
+            <button type="button" aria-label="Close" className="key close" onClick={onClose}>×</button></header>
+        <div id="maker">
+        {selected&&curve?<>
+            <div><button type="button" className="key back" onClick={()=>choose("")}>← Results</button></div>
+            <div><h2>{selected.coffee}</h2>
+                <p>{[selected.brew,selected.process||"Process unspecified",selected.tags].filter(Boolean).join(" · ")}</p>
+                <p>Source · {selected.sourceName}</p></div>
+            <Preview points={curve.points} index={-1}/>
+            {curve.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Preview and editor use the Studio minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
+            {curve.reviewOnly?<p role="alert">Preview only. The original specifies two temperatures at 00:00.</p>:<>
+                <div><label>Recipe name<input value={current} onChange={e=>rename(e.target.value)}
+                    aria-invalid={!!problem} autoComplete="off"/></label>
+                    {problem&&<div role="alert">{problem}</div>}</div>
+                <p>Opens a new draft. The original stays in this collection.</p>
+                {!messageType&&<p role="status">Loading editor…</p>}
+            </>}
+        </>:<>
+            <label>Find a coffee<input type="search" placeholder="Origin, farm, variety…" value={query} onChange={e=>search(e.target.value)}/></label>
+            <div className="group" role="group" aria-label="Brew method">
+                {["All","Filter","Espresso"].map(b=><button type="button" key={b} aria-pressed={brew===b} onClick={()=>setBrew(b)}>{b}</button>)}
+            </div>
+            <label>Process or variety<select value={tag} onChange={e=>setTag(e.target.value)}>
+                <option value="All">All coffees</option>
+                {["Experimental","Anaerobic","Honey","Natural","Washed","Semi-washed","Gesha","Pacamara","Heirloom","Pache","Decaf"].map(t=><option key={t}>{t}</option>)}
+            </select></label>
+            <div className="row"><small aria-live="polite">{results.length} / {originals.length} profiles</small>
+                <button className="key back" type="button" onClick={reset}>Reset</button></div>
+            {!results.length&&<p>No matching profiles. Try another filter or clear your search.</p>}
+            <div className="original-list">{results.map(r=>{
+                const end=r.temp[r.temp.length-1][0];
+                const peak=Math.max(...r.temp.map(p=>p[1]));
+                return <button type="button" key={r.id} onClick={()=>{
+                    listTop.current=form.current?.closest(".fk-maker-paper")?.scrollTop??0;
+                    rename(null);
+                    choose(r.id);
+                }}>
+                    <span><strong>{r.coffee}</strong>
+                        <span>{[r.brew,r.process,r.tags].filter(Boolean).join(" · ")}</span>
+                        <small>{time(end)} · {(peak/10).toFixed(1)}°C{originalCurve(r).reviewOnly?" · Preview only":""}</small>
+                    </span>
+                    <svg aria-hidden="true" viewBox="0 0 90 44">
+                        <polyline fill="none" stroke="#ff8248" strokeWidth="2.4" points={r.temp.map(([x,y])=>[4+82*x/end,42-y/75].join(",")).join(" ")}/>
+                    </svg>
+                </button>
+            })}</div>
+            <p>IKAWA Home Recipe Library · Built into Studio. Shared curves are listed once.</p>
+        </>}
+        </div>
+        {selected&&curve&&!curve.reviewOnly&&<footer><button type="button" className="key" onClick={onClose}>Cancel</button>
+            <button className="key main" type="submit" disabled={!ready}>Open in editor →</button></footer>}
+    </form>
+}
+
 export function NewProfileDialog(props:Props){
     return <Dialog open={props.open} onClose={props.onClose} aria-labelledby="new-recipe-title"
         maxWidth={false} PaperProps={{className:"fk-maker-paper"}}>
-        {props.open&&<Maker {...props}/>}
+        {props.open&&(props.explore?<Explore {...props}/>:<Maker {...props}/>)}
     </Dialog>
 }

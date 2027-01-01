@@ -25,6 +25,7 @@ export const initialGuide:Preferences={
 export type Suggestion = {
     recipe:Original | NewProfileTemplate;
     title:string;
+    source:"IKAWA Home original"|"IKAWA Home template";
     reason:string;
     caveat:string;
 };
@@ -55,16 +56,17 @@ export function suggest(p:Preferences,templates:NewProfileTemplate[]):Suggestion
         const missing=details.filter(s=>!confirmed.includes(s));
         const matches=[p.brew,...(matchedProcess?[r.process]:[]),...confirmed];
         const issues=[
-            !r.process && "Source process unknown.",
+            !r.process && "IKAWA does not list the base process.",
             related && "Strawberry infusion is a related example only.",
-            missing.length>0 && "Unconfirmed for this reference · "+missing.join(" · "),
-            label!==degree && (label?"Source roast is "+label+".":"Source roast level uncertain."),
+            missing.length>0 && "Unconfirmed for this coffee · "+missing.join(" · ")+".",
+            label!==degree && (label?`IKAWA lists ${label}. Your taste goal points to ${degree}.`:"Roast level uncertain."),
         ].filter(Boolean);
         const distance=label?Math.abs(degrees.indexOf(degree)-degrees.indexOf(label)):5;
         return [{
             confirmed,
             score:confirmed.length*40+Number(matchedProcess)*20+Number(related)*10-distance,
-            recipe:r,title:r.coffee,reason:"Matches "+matches.join(" · ")+".",
+            recipe:r,title:r.coffee,source:"IKAWA Home original" as const,
+            reason:"Matches "+matches.join(" · ")+".",
             caveat:issues.join(" ")
         }];
     }).sort((a,b)=>b.score-a.score);
@@ -74,10 +76,10 @@ export function suggest(p:Preferences,templates:NewProfileTemplate[]):Suggestion
         t.developmentTime==="Medium" && (!standard||p.process===t.process))
         .sort((a,b)=>a.process.localeCompare(b.process))
         .map(t=>({
-            recipe:t,title:t.process+" · "+degree,
-            reason:p.brew+" template with the Medium development preset.",
+            recipe:t,title:t.process+" · "+degree,source:"IKAWA Home template" as const,
+            reason:`FreeKawa pairs “${p.goal}” with ${degree} for ${p.brew.toLowerCase()}.`,
             caveat:[
-                !standard && (processKnown?"Different base process.":"Check the base process before choosing."),
+                !standard && (processKnown?`No ${p.process} template. Compare with ${t.process}.`:"Base process unknown. Check before choosing."),
                 details.length>0 && "Does not account for "+details.join(" or ")+"."
             ].filter(Boolean).join(" ")
         }));

@@ -237,6 +237,8 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
     },[showing,active]);
     const options=useMemo(()=>active?suggest(prefs,templates):[],[active,prefs,templates]);
     const selected=options[choice];
+    const countLabel=options.length===1?"1 suggestion":options.length+" suggestions";
+    const hasReference=options.some(o=>"coffee" in o.recipe);
     const recipe=selected?.recipe;
     const original=recipe&&"coffee" in recipe?recipe:null;
     const curve=original&&originalCurve(original);
@@ -261,7 +263,7 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
         if(ready&&recipe&&points)onSelectTemplate(recipe.id,current.trim().replace(/\s+/g," "),points);
     }}>
         <header><div><small>Guided / {showing?"02":"01"} of 02</small>
-            <h1 id="new-recipe-title">{showing?"Choose a profile":"Your coffee"}</h1></div>
+            <h1 id="new-recipe-title">{showing?countLabel:"Your coffee"}</h1></div>
             <button type="button" className="key close" aria-label="Close" onClick={onClose}>×</button></header>
         <div id="maker">
             {!showing?<>
@@ -276,27 +278,30 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
                 {field("variety","Variety",varieties)}
                 <div>{field("goal","Taste goal",Object.keys(goals))}
                     <p>{goals[prefs.goal]} is a starting point for this goal. Taste depends on the coffee and roast.</p></div>
-                <p>Leave unknown details unspecified. Studio looks for a similar coffee and offers a standard curve for comparison.</p>
+                <p>FreeKawa suggests profiles from the IKAWA Home library. Leave unknown details unspecified.</p>
             </>:<>
-                <div><small>{prefs.brew} · {prefs.process} · {prefs.goal}</small>
-                    <p>{[prefs.fermentation,prefs.variety].filter(t=>t!=="Unspecified").join(" · ")}</p>
-                    <p>{goals[prefs.goal]} is the suggested roast level for your taste goal.</p></div>
-                {!options.some(o=>"coffee" in o.recipe)&&
-                    <p>{prefs.fermentation!=="Unspecified"||prefs.variety!=="Unspecified"
-                        ?"No specific coffee match. Start with a standard template."
-                        :"Choose a fermentation or variety for more specific matches."}</p>}
-                <div className="guide-options" role="group" aria-label="Starting curves">
+                <div className="guide-intro">
+                    <small>{prefs.brew} · {prefs.process} · {prefs.goal}</small>
+                    <p><b>Untested for your coffee.</b> FreeKawa suggests starting points from the IKAWA Home library. Taste needs a trial roast.</p>
+                    {!hasReference&&<p>{prefs.fermentation!=="Unspecified"||prefs.variety!=="Unspecified"
+                        ?"No specific coffee match. Showing standard templates only."
+                        :"Add a variety or fermentation to look for a similar coffee."}</p>}
+                </div>
+                <div className="guide-options" role="group" aria-label="Profile suggestions">
+                    {options.length>1&&<small>Tap a suggestion to preview its curve</small>}
                     {options.map((o,i)=><button type="button" className="key" key={o.recipe.id}
                         aria-pressed={i===choice} onClick={()=>{if(choice!==i){choose(i);rename(null)}}}>
-                        <small>{"coffee" in o.recipe?"Coffee reference":"Taste goal template"}</small>
+                        <small className="row"><span>{i+1} · {o.source}</span>{i===choice&&<span>✓ Selected</span>}</small>
                         <strong>{o.title}</strong>
+                        <span className="guide-reason">{o.reason}</span>
+                        {o.caveat&&<span className="guide-limit">{o.caveat}</span>}
                     </button>)}
                 </div>
-                {selected&&<div aria-live="polite">
-                    <p><b>{selected.reason}</b></p>
+                <div aria-live="polite">
+                    <small>Preview {choice+1} of {options.length} · {selected?.title}</small>
                     {original&&<p>{[original.sourceName,original.process,original.tags].filter(Boolean).join(" · ")}</p>}
-                    {selected.caveat&&<p className="notice">{selected.caveat}</p>}
-                </div>}
+                    {template&&<p>{template.category} · {template.developmentTime} development preset</p>}
+                </div>
                 {points?<Preview points={points} index={template?templates.indexOf(template):-1}/>:<p role="status">{messageType?"Preview unavailable.":"Loading editor…"}</p>}
                 {curve?.adjusted&&<p className="notice">Original cooling {(curve.originalCooling/10).toFixed(1)} s. Studio uses its minimum of {time(curve.points.meta_points[0].x-curve.points.curve_points.slice(-1)[0].x)}.</p>}
                 <div><label>Recipe name<input value={current} autoComplete="off" aria-invalid={!!problem}
@@ -309,8 +314,8 @@ function Guided({templates,messageType,onClose,onSelectTemplate,entries,active}:
                 if(showing)show(false);
                 else {setPrefs(initialGuide);choose(0);rename(null)}
             }}>{showing?"Back":"Reset"}</button>
-            <button type="submit" className="key main" disabled={showing&&!ready}>
-                {showing?"Open in editor →":"Find profiles →"}</button>
+            <button type="submit" className="key main" disabled={showing?!ready:!options.length}>
+                {showing?"Open in editor →":"View "+countLabel+" →"}</button>
         </footer>
     </form>
 }

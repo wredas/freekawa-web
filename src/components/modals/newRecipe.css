@@ -306,3 +306,10 @@
 @media(max-width:359px){
     .fk-originals .archive-filters {grid-template-columns:minmax(0,1fr)}
 }
+
+.fk-guide .guide-intro p {line-height:1.4}
+.fk-guide .guide-options button {gap:5px;padding:12px;overflow-wrap:anywhere}
+.fk-guide .guide-options small.row {flex-wrap:wrap;row-gap:2px;letter-spacing:.025em}
+.fk-guide .guide-reason,.fk-guide .guide-limit {font-size:14px;font-weight:500;line-height:1.35}
+.fk-guide .guide-limit {color:#824016}
+.fk-guide button[aria-pressed=true] .guide-limit {color:#ffd2af}

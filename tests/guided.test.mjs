@@ -51,3 +51,17 @@ test("every supported combination preserves brew and a usable taste alternative"
         }
     }
 });
+
+test("every suggestion explains the source and the limits of the match",()=>{
+    const [ref,base]=find({fermentation:"Anaerobic",variety:"Heirloom",goal:"Bright & fruity"});
+    assert.equal(ref.source,"IKAWA Home original");
+    assert.match(ref.reason,/Anaerobic · Heirloom/);
+    assert.match(ref.caveat,/Medium.*Light/);
+    assert.equal(base.source,"IKAWA Home template");
+    assert.match(base.reason,/FreeKawa.*Bright & fruity.*Light/);
+    assert.match(base.caveat,/Anaerobic.*Heirloom/);
+    assert.equal(find({}).length,1);
+    const four=find({process:"Honey",fermentation:"Anaerobic",variety:"Heirloom",goal:"Bright & fruity"});
+    assert.equal(four.length,4);
+    assert.match(four[2].caveat,/No Honey template/);
+});

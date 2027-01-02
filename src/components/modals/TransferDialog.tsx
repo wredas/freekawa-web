@@ -160,6 +160,9 @@ export function TransferDialog({
                                         </Button>
                                     </Box>
 
+                                    <Typography variant="body2">
+                                        Send only while idle. Stop Live first and wait for cooling to finish.
+                                    </Typography>
                                     {transferNote && (
                                         <Alert severity="info">{transferNote}</Alert>
                                     )}

@@ -147,3 +147,28 @@ test("usage counts one event per request and tracks rollover without clearing on
     log.mark("stop");
     assert.equal(updates.length, 3);
 });
+
+test("preflight rejects activity, missing fields, disconnect and a late Live start before writing", async()=>{
+    const {guardedTransfer}=await import("../src/ble/diagnostics.ts");
+    for(const mode of ["idle","time","heater","fan","fanRpmMeasured","missing","timeout","disconnect","live","negativeReply","unknownReply"]){
+        let writes=0, reads=0, connected=true, live=false;
+        const client={
+            isConnected:()=>connected,
+            getStatus:async()=>{
+                if(mode==="timeout")throw new IkawaCommandTimeoutError();
+                connected=mode!=="disconnect";
+                live=mode==="live";
+                const status={time:0,heater:0,fan:0,state:2,[mode]:1};
+                if(mode==="missing")delete status.time;
+                return {respMachStatusGetAll:status};
+            },
+            setProfile:async()=>{writes++;return {resp:mode==="negativeReply"?"A":mode==="unknownReply"?undefined:"OK"}},
+            getProfile:async()=>{reads++;return {respProfileGet:{profile:sent}}}
+        };
+        const result=guardedTransfer(client,sent,new Diagnostics(),undefined,()=>live);
+        if(mode==="idle")assert.deepEqual((await result).differences,[]);
+        else await assert.rejects(result);
+        assert.equal(writes,Number(["idle","negativeReply","unknownReply"].includes(mode)),mode);
+        assert.equal(reads,Number(mode==="idle"),mode);
+    }
+});

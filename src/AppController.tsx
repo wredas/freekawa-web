@@ -4,7 +4,7 @@ import {Recorder} from "./ble/recordings";
 import {useRoastFlow} from "./components/RoastFlow";
 import { clock } from "./utils/editor";
 import { editorSnapshot } from "./ble/sessions";
-import { Diagnostics, sendAndRead } from "./ble/diagnostics";
+import { Diagnostics, guardedTransfer } from "./ble/diagnostics";
 import { readSample, type LiveSample } from "./ble/temperature";
 import { useEffect, useReducer, useRef, useState } from "react";
 import protobuf from "protobufjs";
@@ -420,20 +420,13 @@ export default function App() {
 
     const queueBleCommand = ({
         task,
-        pauseTelemetry = false,
         setBusy = true,
         clearError = true,
     }: {
         task: () => Promise<void>;
-        pauseTelemetry?: boolean;
         setBusy?: boolean;
         clearError?: boolean;
     }) => {
-        const shouldResumeTelemetry =
-            pauseTelemetry && bleTelemetryIntervalRef.current !== null;
-        if (pauseTelemetry) {
-            stopTelemetryInterval();
-        }
         if (setBusy) {
             setBleBusy(true);
         }
@@ -467,13 +460,6 @@ export default function App() {
             .finally(() => {
                 if (setBusy) {
                     setBleBusy(false);
-                }
-                if (
-                    shouldResumeTelemetry &&
-                    bleTelemetryIntervalRef.current === null &&
-                    ikawaClientRef.current?.isConnected()
-                ) {
-                    startTelemetryInterval();
                 }
             });
     };
@@ -1710,9 +1696,10 @@ export default function App() {
     const handleBleSendProfile = async () => {
         const client = ikawaClientRef.current;
         if (flow.locked || !client || !profile || !canDirectBleSend || !bleConnected || bleBusy) return;
+        if (bleTelemetryIntervalRef.current !== null || bleCommandActiveRef.current || bleQueuedCommandCountRef.current) return;
+        if (!window.confirm("Is the roaster idle, with preheat, roasting and cooling stopped? Confirm to send the selected recipe.")) return;
         const editor = editorSnapshot(profile as IkawaProfile, tempUnit, snapEnabled);
         await queueBleCommand({
-            pauseTelemetry: true,
             task: async () => {
                 setTransferNote("");
                 const support = await diagnostics.track("getSupportInfo", () => client.getSupportInfo());
@@ -1735,7 +1722,8 @@ export default function App() {
                 setBleLastResponse("");
                 setTransferNote("Sending profile and checking readback…");
                 try {
-                    const {response, profile: stored, differences} = await sendAndRead(client, mapped, diagnostics, editor);
+                    const {response, profile: stored, differences} = await guardedTransfer(client, mapped, diagnostics, editor,
+                        () => bleTelemetryIntervalRef.current !== null || !monitorLink.current);
                     setBleLastResponse(JSON.stringify({response, differences}, null, 2));
                     if (!differences.length) {
                         setBleLoadedProfile(fromAppProfile(mapDeviceProfileToAppProfile(stored)));
@@ -1781,6 +1769,8 @@ export default function App() {
         if (bleCommandActiveRef.current || bleQueuedCommandCountRef.current > 0)
             return;
 
+        const interval = bleTelemetryIntervalRef.current;
+        if (interval === null) return;
         bleTelemetryBusyRef.current = true;
         setBleTelemetryBusy(true);
         setBleTelemetryError(null);
@@ -1790,6 +1780,7 @@ export default function App() {
             task: async () => {
                 try {
                     const status = await diagnostics.track("poll", () => client.getStatus({ timeoutMs: 1500 }));
+                    if (interval !== bleTelemetryIntervalRef.current) return;
                     const sample = readSample(
                         status.respMachStatusGetAll as
                             | Record<string, number | string>
@@ -1808,6 +1799,7 @@ export default function App() {
                     setBleTelemetrySample(sample);
                     setBleTelemetryHistory((prev) => [...prev.slice(-119), sample]);
                 } catch (error) {
+                    if (interval !== bleTelemetryIntervalRef.current) return;
                     recorder.miss();
                     setBleTelemetryError(
                         error instanceof Error ? error.message : String(error),
@@ -1823,9 +1815,12 @@ export default function App() {
         if (bleTelemetryIntervalRef.current !== null) {
             return;
         }
+        if (!ikawaClientRef.current?.isConnected() || bleBusy) return;
         diagnostics.mark("start");
+        setBleTelemetrySample(null);
+        // Ticks already skip active and queued commands. Never restart from a late reply.
+        startTelemetryInterval();
         await handleBleTelemetryTick();
-        if (ikawaClientRef.current?.isConnected()) startTelemetryInterval();
     };
     const handleBleStopTelemetry = () => {
         diagnostics.mark("stop");
@@ -2043,7 +2038,7 @@ export default function App() {
                 bleLastResponse={bleLastResponse}
                 onBleConnect={handleBleConnect}
                 onBleSendProfile={handleBleSendProfile}
-                sendProfileDisabled={flow.locked || !bleConnected || !canDirectBleSend}
+                sendProfileDisabled={bleTelemetryRunning || flow.locked || !bleConnected || !canDirectBleSend}
             />
         </>
     );

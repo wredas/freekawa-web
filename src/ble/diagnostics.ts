@@ -245,6 +245,8 @@ export async function sendAndRead(client: Pick<IkawaClient, "setProfile" | "getP
     sent: DeviceRoastProfile, log: Diagnostics, editor?: EditorSnapshot) {
     log.setCurve();
     const response = await log.track("setProfile", () => client.setProfile(sent), sent, editor);
+    if (response.resp !== "OK" && response.resp !== 1)
+        throw new Error("Unconfirmed write reply. Check Profile before use.");
     if (!client.isConnected()) throw new Error("Disconnected before profile readback.");
     const readback = await log.track("readback", () => client.getProfile());
     const profile = profileFrom(readback);
@@ -256,4 +258,22 @@ export async function sendAndRead(client: Pick<IkawaClient, "setProfile" | "getP
     log.mark("comparison", {differences, matches: differences.length === 0});
     log.setCurve(profile, differences);
     return {response, profile, differences};
+}
+
+// No verified state-code mapping yet. Require physical confirmation in the UI
+// and reject activity or incomplete evidence immediately before the only write.
+export async function guardedTransfer(
+    client: Pick<IkawaClient,"getStatus"|"setProfile"|"getProfile"|"isConnected">,
+    sent: DeviceRoastProfile, log: Diagnostics, editor: EditorSnapshot,
+    blocked: () => boolean,
+) {
+    if (blocked() || !client.isConnected()) throw Error("Transfer blocked. Check the connection and stop Live.");
+    const reply = await log.track("getStatus", () => client.getStatus({timeoutMs:1500}));
+    const s = reply.respMachStatusGetAll as Record<string,unknown> | undefined;
+    if (blocked() || !client.isConnected() || !s || !Number.isInteger(s.state) ||
+        s.time !== 0 || s.heater !== 0 || s.fan !== 0 ||
+        (s.fanRpmMeasured != null && s.fanRpmMeasured !== 0)) {
+        throw Error("Nothing sent. Activity detected or idle readings unavailable. Check the roaster.");
+    }
+    return sendAndRead(client,sent,log,editor);
 }

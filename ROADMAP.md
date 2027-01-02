@@ -69,6 +69,10 @@ Local review on 2027-01-02 passed 61 tests, TypeScript checks and the production
 - [x] Offer readings CSV and recipe-only JSON separately.
 - [ ] Evaluate Artisan compatibility separately.
 
+## Later compatibility check
+
+- [ ] Retest desktop Bluetooth with a physical Home after mobile verification. Start with Windows Chrome and Edge. Record OS, browser and firmware versions, device discovery, connection, profile read and Live status separately. Compare against a phone on the same roaster. Keep desktop out of connection recommendations until verified. No profile write needed.
+
 ## Home capacity
 
 Phase 3 · Home 1.0 (50 g) and Home 2.0 (100 g) · Manual selection available

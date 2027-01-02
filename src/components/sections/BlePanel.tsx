@@ -428,7 +428,7 @@ export function BlePanel({
                 )}
                 {!supported && (
                     <Alert severity="warning">
-                        You can edit and save recipes here. To connect on iPhone, open this page in Bluefy.
+                        You can edit and save recipes here. For Bluetooth, try Chrome on Android or Bluefy on iPhone.
                     </Alert>
                 )}
                 {error && <Alert severity="error">{error}</Alert>}

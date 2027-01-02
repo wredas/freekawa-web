@@ -55,10 +55,10 @@ export function AppHeader({
                     <li>Tap <strong>Copy link</strong> below.</li>
                     <li>Paste the link into Bluefy’s address bar and open ROASTWORKS.</li>
                 </ol>
-                <p>On a computer, try Chrome or Edge.</p>
+                <p><strong>On Android</strong>, open this link in Chrome.</p>
                 <p>You can still create and edit recipes here. Saved recipes stay in this browser.</p>
                 {copy==="manual"&&<input aria-label="ROASTWORKS link" readOnly value={url} onFocus={e=>e.target.select()}/>}
-                <div role="status">{copy==="done"?"Link copied. Paste it in Bluefy.":copy==="manual"?"Select and copy the link above.":""}</div>
+                <div role="status">{copy==="done"?"Link copied. Paste it in your phone’s browser.":copy==="manual"?"Select and copy the link above.":""}</div>
                 <div className="fk-row">
                     <button className="primary" onClick={copyAddress}>Copy link</button>
                     <button onClick={()=>help.current?.close()}>Close</button>

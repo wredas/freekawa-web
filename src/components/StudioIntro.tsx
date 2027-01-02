@@ -27,7 +27,7 @@ export function StudioIntro({connected,capacity,choose,temporary,locked}:{
                 <small>ROASTWORKS / EARLY BETA</small>
                 <h2 id="rw-welcome">Your first roast</h2>
                 <p>Start in <strong>Library</strong>. Explore a recipe and adjust it in Editor, even without a roaster. Guided suggestions are experimental.</p>
-                <p>For Bluetooth, try desktop Chrome or Edge, or Bluefy on iPhone. After connecting, check the label and select your Home model. This sets weight defaults and limits. Curves stay unchanged.</p>
+                <p>For Bluetooth, try Chrome on Android or Bluefy on iPhone. After connecting, check the label and select your Home model. This sets weight defaults and limits. Curves stay unchanged.</p>
                 <p><strong>Send only when idle.</strong> Check the recipe on the roaster before starting. Stay with it through cooling. Hardware support is still being tested.</p>
                 <p>Recipes and history stay in this browser. Export important batches before clearing site data.</p>
                 <p>Independent project based on <a href="https://github.com/tylergunderson/freekawa-web" target="_blank" rel="noreferrer">FreeKawa</a> by Tyler Gunderson.</p>

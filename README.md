@@ -17,12 +17,12 @@ Open **Beta · Quick guide** in Roast. After connection, choose the model from t
 
 ## Browser Support
 
-Direct Bluetooth control requires:
+For experimental Bluetooth access, open the HTTPS link on your phone.
 
-- `https` or `localhost`
-- a Chromium-based desktop browser with Web Bluetooth support
-  - Chrome
-  - Edge
+- **Android** — Try Chrome.
+- **iPhone** — Try Bluefy.
+
+You can also edit recipes without Bluetooth. Local saves stay in the browser you used.
 
 iPhone and iPad Safari are not currently supported direct-Bluetooth targets.
 
@@ -58,7 +58,7 @@ Manual verification after deploy:
 - open the published site over `https`
 - verify the editor loads
 - verify the proto assets load correctly under the `/roastworks/` base path
-- verify direct Bluetooth still works in a supported Chromium browser
+- check Bluetooth on Android with Chrome and on iPhone with Bluefy using the hardware checklist
 
 ## Packages
 

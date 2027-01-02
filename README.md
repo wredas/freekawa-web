@@ -13,7 +13,7 @@ ROASTWORKS is an independent fork of [FreeKawa](https://github.com/tylergunderso
 
 ## Early beta
 
-Open **Beta · Quick guide** in Roast. After connection, choose the model from the label. Unknown leaves the starting weight blank. Model choices are local to each browser Bluetooth device. Changing the model affects future batch weights and limits only. Export important batches before clearing browser storage.
+Open **Beta · Quick guide** at the bottom of the page. Enter actual weights when logging a batch. If desired, choose a model under **Roaster connection → Info** after connecting. This optional label is remembered per Bluetooth device in this browser and included in batch exports. It never changes weight limits, recipes or transfers. Export important batches before clearing browser storage.
 
 ## Browser Support
 

@@ -412,7 +412,9 @@ export default function App() {
     const [capacity,setCapacity] = useState<Capacity>(null);
     const [deviceKey,setDeviceKey] = useState("");
     const [temporary,setTemporary] = useState(false);
+    const [showInfo,setShowInfo] = useState(false);
     function selectDevice(id:string) {
+        setShowInfo(false);
         setDeviceKey(id);
         setCapacity(rememberedCapacity(id));
         setTemporary(!id);
@@ -1900,11 +1902,6 @@ export default function App() {
                 <Tab label="Editor" value="editor" />
                 <Tab label="History" value="history" />
             </Tabs>
-            {activeTab==="roaster" && <StudioIntro connected={bleConnected} capacity={capacity}
-                locked={flow.locked} temporary={temporary} choose={value=>{
-                    setCapacity(value);
-                    setTemporary(!rememberCapacity(deviceKey,value));
-                }}/>}
             {flow.notice}
             {activeTab==="library" && flow.library}
             {activeTab==="history" && flow.history}
@@ -1926,7 +1923,25 @@ export default function App() {
                     onConnect={handleBleConnect}
                     onDisconnect={handleBleDisconnect}
                     onGetStatus={handleBleGetStatus}
-                    onGetMachineInfo={handleBleGetMachineInfo}
+                    onGetMachineInfo={()=>{
+                        setShowInfo(!showInfo);
+                        if (!showInfo) void handleBleGetMachineInfo();
+                    }}
+                    machineInfo={showInfo && <div className="rw-model">
+                        <label>Roaster model · optional
+                            <select disabled={flow.locked} value={capacity??""} onChange={event=>{
+                                const v=event.target.value;
+                                const value=v==="50"?50:v==="100"?100:null;
+                                setCapacity(value);
+                                setTemporary(!rememberCapacity(deviceKey,value));
+                            }}>
+                                <option value="">Unspecified</option>
+                                <option value="50">Home 1.0 · 50 g</option>
+                                <option value="100">Home 2.0 · 100 g</option>
+                            </select>
+                        </label>
+                        <small>{flow.locked?"Finish logging this batch to change the model.":temporary?"This session only.":"Remembered for this roaster in this browser."} For batch records only.</small>
+                    </div>}
                     onGetCurrentProfile={handleBleGetCurrentProfile}
                     telemetryRunning={bleTelemetryRunning}
                     telemetryBusy={bleTelemetryBusy}
@@ -2004,6 +2019,7 @@ export default function App() {
                         endHold={() => dispatch({type:"hold", active:false})}
                     />
             )}
+            <StudioIntro/>
             <footer className="rw-credit">
                 ROASTWORKS by WREDAS · Based on{" "}
                 <a href="https://github.com/tylergunderson/freekawa-web" target="_blank" rel="noopener noreferrer">FreeKawa</a>

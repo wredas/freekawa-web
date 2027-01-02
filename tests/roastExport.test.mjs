@@ -82,11 +82,11 @@ test("older batch without readings, weights or first crack remains exportable",a
     assert.equal(savedRecipe(batch).inletTargets[1].celsius,253.1);
 });
 
-test("manual capacity sets defaults without inferring models from old weights",async()=>{
+test("optional capacity leaves weights alone without inferring models from old weights",async()=>{
     const {home}=await import("../src/utils/home.ts");
-    assert.equal(home(null).green,"");
-    assert.equal(home(50).green,"50");
-    assert.equal(home(100).green,"100");
+    assert.equal(home(null).green,undefined);
+    assert.equal(home(50).green,undefined);
+    assert.equal(home(100).green,undefined);
     const legacy=await exportRoast(batch,()=>assert.fail());
     assert.equal(legacy.batch.model,null);
     assert.equal(legacy.batch.greenGrams,50);

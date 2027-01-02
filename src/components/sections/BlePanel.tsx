@@ -42,6 +42,7 @@ interface BlePanelProps {
     onConnect: () => void;
     onDisconnect: () => void;
     onGetStatus: () => void;
+    machineInfo: ReactNode;
     onGetMachineInfo: () => void;
     onGetCurrentProfile: () => void;
     telemetryRunning: boolean;
@@ -77,7 +78,7 @@ export function BlePanel({
     onConnect,
     onDisconnect,
     onGetStatus,
-    onGetMachineInfo,
+    machineInfo, onGetMachineInfo,
     onGetCurrentProfile,
     telemetryRunning,
     telemetryError,
@@ -371,6 +372,7 @@ export function BlePanel({
                         label="Info"
                         icon={<InfoIcon fontSize="small" />}
                         variant="outlined"
+                        aria-expanded={!!machineInfo}
                         onClick={onGetMachineInfo}
                         disabled={!connected || busy}
                     />
@@ -418,6 +420,7 @@ export function BlePanel({
                     />
                     </>}
                 </Box>
+                {connected && machineInfo}
             </Stack>}
 
             <Stack spacing={1}>

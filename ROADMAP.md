@@ -4,9 +4,9 @@
 
 ## Community beta plan
 
-1. [x] Introduce the beta, local storage, browser choices and FreeKawa on first visit. Reopen from Roast.
+1. [x] Introduce the beta, local storage, browser choices and FreeKawa on first visit. Reopen from the footer.
 2. [x] Add physical confirmation and fresh activity checks before sending. Reject ambiguous write replies and ignore late Live samples.
-3. [x] Add manual capacity selection and batch-specific weight defaults. Exercise reconnects and exports in a mobile-sized Chromium window with simulated Bluetooth.
+3. [x] Add optional model metadata under Info and blank weight fields. Exercise reconnects and exports in a mobile-sized Chromium window with simulated Bluetooth.
 4. [ ] Freeze feature work. Check idle readings, one normal roast through cooldown, then a separate supervised transfer. Repeat on the actual mobile browser. Record model and firmware before inviting hardware testers.
 
 **Next with the Home roaster — read only first.** [Check Home capacity](#home-capacity) first. Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
@@ -79,8 +79,8 @@ Phase 3 · Home 1.0 (50 g) and Home 2.0 (100 g) · Manual selection available
 
 - [ ] **At the roaster** — Confirm capacity from the label or original documentation if possible. Connect while idle, select **Info**, then open **Roaster response (debug)**. Record `type_`, `variant` and `profile_schema` alongside the known capacity. Mark uncertain models unconfirmed. Keep machine IDs private. No profile write or roast is needed.
 - [ ] Compare both models using [FreeKawa issue #12](https://github.com/tylergunderson/freekawa-web/issues/12). Check whether type and variant reliably distinguish capacities across units before enabling automatic selection.
-- [x] **Offline implementation** — Offer Unknown, Home 1.0 (50 g) and Home 2.0 (100 g). Remember an editable choice locally per browser Bluetooth device ID. Show capacity on connection. Leave unknown weights blank and never reuse another device’s selection.
-- [x] Use capacity for green weight defaults and input limits. Keep actual weights editable. Save model and capacity per batch in History and JSON/CSV exports. Preserve older weights without inferring the model. Leave recipe curves unchanged.
+- [x] **Offline implementation** — Offer Unknown, Home 1.0 (50 g) and Home 2.0 (100 g). Remember an editable choice locally per browser Bluetooth device ID. Show capacity only under Info. Leave new weights blank and never reuse another device’s selection.
+- [x] Keep measured weights independent of model capacity. Save model and capacity per batch in History and JSON/CSV exports. Preserve older weights without inferring the model. Leave recipe curves unchanged.
 - [ ] **On connection** — Read machine information when idle. Apply only verified mappings, respect manual overrides and keep manual selection available if the read fails or is ambiguous.
 - [x] Offline checks for both capacities, unknown devices, reconnects, switching machines and legacy exports. 100 g in and 86 g out yields 14% loss.
 

@@ -5,7 +5,6 @@ export function home(capacity?: Capacity) {
     return {
         capacityGrams: grams,
         model: grams === 50 ? "Home 1.0" : grams === 100 ? "Home 2.0" : null,
-        green: grams ? String(grams) : "",
     };
 }
 

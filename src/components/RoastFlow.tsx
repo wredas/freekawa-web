@@ -1,4 +1,4 @@
-import {home,type Capacity} from "../utils/home";
+import {type Capacity} from "../utils/home";
 import chamber from "../assets/chamber.webp";
 import {copyEntry,copyName,type Entry,nameError,NameConflict,upgradeLibrary,LibraryConflict,saveEntry} from "../utils/library";
 import {generateDeviceToken} from "../utils/deviceToken";
@@ -50,7 +50,7 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
     const {loss}=weights(b);
     const dirty=b.green!==batch.green||b.roasted!==batch.roasted||b.score!==batch.score||b.notes!==batch.notes;
     return <article className="fk-box">
-        <small>{new Date(b.when).toLocaleString()} · {b.end} · {home(b.capacityGrams).model??"Unknown model"}{b.capacityGrams?" · "+b.capacityGrams+" g":""}</small>
+        <small>{new Date(b.when).toLocaleString()} · {b.end}</small>
         <h3>{name(b.recipe)}</h3><Metrics batch={b}/>
         <div className="fk-row">
             {!pending && b.recipe && <button className={primary?"primary":""} onClick={()=>repeat(b.recipe!)}>Repeat roast</button>}
@@ -64,7 +64,7 @@ function Review({batch,save,repeat,primary,pending=false}:{pending?:boolean;prim
                     {(["green","roasted","score"] as const).map(field=><label key={field}>
                         {{green:"Green (g)",roasted:"Roasted (g)",score:"Rating / 10"}[field]}
                         <input type="number" step={field==="score"?1:0.1} min={field==="score"?1:0.1}
-                            max={field==="score"?10:field==="green"?b.capacityGrams??100:b.green?Math.round(+b.green*10-1)/10:b.capacityGrams??100}
+                            max={field==="score"?10:field==="roasted"&&b.green?Math.round(+b.green*10-1)/10:undefined}
                             value={b[field]} onChange={e=>set({...b,[field]:e.target.value})}/>
                     </label>)}
                 </div>
@@ -176,7 +176,7 @@ export function useRoastFlow(p:{
             notify("Waiting for a fresh roast time.");return;
         }
         const b=advance(batch??{recordings:recordingId?[recordingId]:[],recipe:structuredClone(loaded),when:Date.now(),elapsed:0,fc:null,
-            ...home(p.capacity),roasted:"",notes:"",score:""},ticks);
+            capacityGrams:p.capacity,green:"",roasted:"",notes:"",score:""},ticks);
         if(b.end){setBatch(b);return}
         notify("");
         setBatch(first?{...b,fc:b.elapsed}:batch?{...b,end:"Marked cooling"}:b);

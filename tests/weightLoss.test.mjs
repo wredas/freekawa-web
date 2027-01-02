@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {weights, withWeightLoss} from "../src/utils/roastLog.ts";
 
 test("loss works on older batches and recomputes when details change",()=>{
+    assert.deepEqual(weights({green:"100",roasted:"86"}).loss,{grams:14,percent:14});
     const old={green:"50",roasted:"43.2"};
     const saved=withWeightLoss(old);
     assert.deepEqual(weights(old).loss,{grams:6.8,percent:13.6});

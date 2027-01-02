@@ -1,3 +1,4 @@
+import {home} from "./home.ts";
 import {development,weights,type Batch} from "./roastLog.ts";
 import {editorSnapshot,type EditorSnapshot} from "../ble/sessions.ts";
 import type {readRun,Reading} from "../ble/recordings.ts";
@@ -64,6 +65,7 @@ export async function exportRoast(b:Batch,read:typeof readRun){
     return {
         format:"FreeKawa.roast.v1",exportedAt:new Date().toISOString(),
         batch:{
+            model:home(b.capacityGrams).model,capacityGrams:home(b.capacityGrams).capacityGrams,
             loggedAt:new Date(b.when).toISOString(),endReason:b.end??null,
             durationSeconds:b.elapsed/10,firstCrackSeconds:b.fc==null?null:b.fc/10,
             developmentSeconds:dev?dev.duration/10:null,
@@ -83,12 +85,12 @@ export async function exportRoast(b:Batch,read:typeof readRun){
 }
 
 type RoastExport=Awaited<ReturnType<typeof exportRoast>>;
-// CSV contains numeric telemetry and ISO timestamps only. Free text stays in JSON.
+// CSV contains numeric telemetry, fixed model labels and ISO timestamps. Free text stays in JSON.
 export function readingsCsv(data:RoastExport){
     const b=data.batch;
     const columns=["segment","index","captured_at_utc","device_s","gap_before","temp_below_c","setpoint_c",
         "fan_raw","fan_rpm","fan_target_rpm","heater_raw","state_raw","roast_s","first_crack_s","development_s",
-        "dtr_pct","green_g","roasted_g","loss_g","loss_pct","rating_out_of_10"];
+        "dtr_pct","model","capacity_g","green_g","roasted_g","loss_g","loss_pct","rating_out_of_10"];
     const numeric=(n:unknown)=>typeof n==="number"&&Number.isFinite(n)?n:
         typeof n==="string"&&/^-?\d+(\.\d+)?$/.test(n)?Number(n):null;
     const lines=[columns.join(",")];
@@ -96,7 +98,7 @@ export function readingsCsv(data:RoastExport){
         const {fan,fanRpmMeasured,fanRpmSetpoint,heater,state}=r.raw;
         lines.push([segment.number,r.index,r.capturedAt,r.deviceSeconds,Number(r.gapBefore),r.tempBelowC,r.setpointC,
             ...[fan,fanRpmMeasured,fanRpmSetpoint,heater,state].map(numeric),b.durationSeconds,b.firstCrackSeconds,
-            b.developmentSeconds,b.dtrPercent,b.greenGrams,b.roastedGrams,b.weightLossGrams,b.weightLossPercent,b.ratingOutOf10].join(","));
+            b.developmentSeconds,b.dtrPercent,b.model,b.capacityGrams,b.greenGrams,b.roastedGrams,b.weightLossGrams,b.weightLossPercent,b.ratingOutOf10].join(","));
     }
     return lines.join("\r\n")+"\r\n";
 }

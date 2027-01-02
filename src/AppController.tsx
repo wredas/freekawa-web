@@ -1,3 +1,5 @@
+import {StudioIntro} from "./components/StudioIntro";
+import {rememberCapacity, rememberedCapacity, type Capacity} from "./utils/home";
 import {originals} from "./data/originals";
 import type {TemplateCurve} from "./utils/templateCurve";
 import {Recorder} from "./ble/recordings";
@@ -386,6 +388,15 @@ export default function App() {
         useState<IkawaProfile | null>(null);
     const [storageError,setStorageError]=useState(false);
     const [recorder]=useState(()=>new Recorder(()=>setStorageError(true)));
+    useEffect(()=>{
+        const warn=(event:BeforeUnloadEvent)=>{
+            if (!recorder.saving) return;
+            event.preventDefault();
+            event.returnValue=true;
+        };
+        window.addEventListener("beforeunload",warn);
+        return ()=>window.removeEventListener("beforeunload",warn);
+    },[recorder]);
     const recordingProfile=useRef(bleLoadedProfile);
     recordingProfile.current=bleLoadedProfile;
     const [bleTelemetryRunning, setBleTelemetryRunning] = useState(false);
@@ -398,6 +409,14 @@ export default function App() {
     const [bleTelemetryHistory, setBleTelemetryHistory] = useState<
         LiveSample[]
     >([]);
+    const [capacity,setCapacity] = useState<Capacity>(null);
+    const [deviceKey,setDeviceKey] = useState("");
+    const [temporary,setTemporary] = useState(false);
+    function selectDevice(id:string) {
+        setDeviceKey(id);
+        setCapacity(rememberedCapacity(id));
+        setTemporary(!id);
+    }
     const [activeTab, setActiveTab] = useState<"editor" | "roaster" | "library" | "history">("roaster");
 
     const stopTelemetryInterval = () => {
@@ -508,6 +527,7 @@ export default function App() {
             recorder.close("Disconnected");
             diagnostics.setCurve();
             setTransferNote("");
+            selectDevice("");
             setBleConnected(false);
             setBleMtu(null);
             setBleLoadedProfile(null);
@@ -1556,6 +1576,7 @@ export default function App() {
             setBleTelemetrySample(null);
             monitorLink.current = true;
             setLinkLost(false);
+            selectDevice(transportState.deviceId);
             setBleConnected(true);
             setBleDeviceName(transportState.deviceName || "IKAWA");
             setBleMtu(transportState.mtu);
@@ -1605,6 +1626,7 @@ export default function App() {
                 monitorLink.current = client.isConnected();
                 throw error;
             }
+            selectDevice("");
             setBleConnected(false);
             setBleMtu(null);
             setBleLoadedProfile(null);
@@ -1829,7 +1851,7 @@ export default function App() {
     };
 
     const flow = useRoastFlow({
-        recordingId:recorder.id, storageError,
+        capacity, recordingId:recorder.id, storageError,
         source:state.librarySource,
         setSource:(original)=>{
             setField("librarySource")(original);
@@ -1878,6 +1900,11 @@ export default function App() {
                 <Tab label="Editor" value="editor" />
                 <Tab label="History" value="history" />
             </Tabs>
+            {activeTab==="roaster" && <StudioIntro connected={bleConnected} capacity={capacity}
+                locked={flow.locked} temporary={temporary} choose={value=>{
+                    setCapacity(value);
+                    setTemporary(!rememberCapacity(deviceKey,value));
+                }}/>}
             {flow.notice}
             {activeTab==="library" && flow.library}
             {activeTab==="history" && flow.history}

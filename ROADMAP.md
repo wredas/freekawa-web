@@ -1,19 +1,24 @@
 # ROASTWORKS roadmap
 
-**Status · 2027-01-01** · [ROASTWORKS](https://wredas.github.io/roastworks/) · [Reviewed revision](https://github.com/wredas/roastworks/tree/e9d3445ace2665a8b814c3f62968e91763e6af6a)
+**Status · 2027-01-02** · [ROASTWORKS](https://wredas.github.io/roastworks/)
 
-**Next offline — verify browser persistence and downloads.** Check that History can recover the first and last readings after reload and that the saved recipe still matches the batch after later edits. Then close the remaining validation and monitoring gaps below.
+## Community beta plan
+
+1. [x] Introduce the beta, local storage, browser choices and FreeKawa on first visit. Reopen from Roast.
+2. [x] Add physical confirmation and fresh activity checks before sending. Reject ambiguous write replies and ignore late Live samples.
+3. [x] Add manual capacity selection and batch-specific weight defaults. Exercise reconnects and exports in a mobile-sized Chromium window with simulated Bluetooth.
+4. [ ] Freeze feature work. Check idle readings, one normal roast through cooldown, then a separate supervised transfer. Repeat on the actual mobile browser. Record model and firmware before inviting hardware testers.
 
 **Next with the Home roaster — read only first.** [Check Home capacity](#home-capacity) first. Record firmware, profile and status, then observe a normal roast through cooldown. Verify transfers separately using the [hardware checklist](docs/offline-testing.md#later-hardware-verification).
 
 | Phase | Status | Current scope and remaining work |
 | --- | --- | --- |
 | 0 · Foundation | Complete | Fork, GitHub Pages, automated builds and recipe tests are in place. |
-| 0.5 · Reliability | In progress | Readback comparison, diagnostics, missing-temperature handling and editor checks are in place. [Remaining checks](#phase-05-fix-list) include polling races and device behavior. |
+| 0.5 · Reliability | In progress | Readback comparison, diagnostics, missing-temperature handling and editor checks are in place. [Remaining checks](#phase-05-fix-list) include device behavior and validation. |
 | 1 · Studio design | Shipped | Roast, Library, Editor and History use the Studio design, with Bluetooth feedback, graph/table editing, time controls and first-crack metrics. [Design reference](https://github.com/wredas/roastworks/tree/734d5c86bb5d516a511e621218c761975b7b28d0/design/studio-v1). |
 | 2 · Functional migration | Core shipped | Recipe creation, import, editing, PRO simplification, Bluetooth transfer and Live are wired up. Recheck the [legacy inventory](docs/studio-feature-inventory.md) against current scope. Home app link export was intentionally retired. |
 | 3 · Hardware verification | Pending device checks | Confirm transfer replies, sensor identity, session boundaries, cooling behavior and the start target. Earlier connection or send success covers only part of this phase. |
-| 4 · Roast export | Implemented · browser checks pending | History exports the full saved batch (JSON), readings (CSV or per-run JSON), or recipe (JSON). Verify download after reload on mobile. |
+| 4 · Roast export | Chromium checked · phone pending | History exports the full saved batch (JSON), readings (CSV or per-run JSON), or recipe (JSON). Verify download after reload on mobile. |
 | 5 · Recipe library | Shipped | Local save, edit, duplicate, Save as, unique names, Manual, Guided and Explore are available. |
 | 6 · Roast history | Core shipped | Local batch snapshots, first crack, development time, DTR, weights, weight loss in grams and percent, notes, score, repeat and linked or unlinked Live recordings. Confirm batch boundaries on hardware. |
 | 7 · Advanced analytics | Planned | History can inspect one trace. Cross-roast comparisons and validated tracking error remain open. |
@@ -27,12 +32,13 @@
 
 ## Phase 0.5 fix list
 
-Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production build. Hardware evidence is tracked separately below.
+Local review on 2027-01-02 passed 61 tests, TypeScript checks and the production build. Hardware evidence is tracked separately below.
 
 ### High priority
 
 - [x] **Transfer handling.** Capture the reply, compare an independent readback with sent settings and report differences or an unconfirmed transfer.
-- [ ] **Transfer verification.** Check rejection, timeout, disconnect and mismatch. Never show a failed transfer as verified or retry writes automatically. Confirm [reply semantics](#phase-3-profile-transfer-replies) on hardware.
+- [x] Simulate rejection, timeout, disconnect, activity and mismatch. No automatic retry.
+- [ ] **Transfer verification.** Confirm [reply semantics](#phase-3-profile-transfer-replies) on hardware.
 - [x] **Missing temperatures.** Preserve missing or invalid tempBelow and setpoint as null while retaining explicit zero.
 - [ ] **Other readings.** Audit remaining fields through decoding, chart gaps, calculations and export. Verify physical sensor labels before interpreting “Actual” or computing tracking error.
 
@@ -43,7 +49,7 @@ Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production
 - [x] **Missing cooldown.** Editor validation now blocks Send when temperature, airflow or cooling points are missing.
 - [ ] **Unify validation.** Test editor and device mapping against the same required fields and time limits, including the 720 s boundary. Keep format-specific rules explicit.
 - [x] **Stale Home share links.** Closed by removal of the outgoing Home link workflow. Incoming recipe links remain supported.
-- [ ] **Monitoring restart races.** Simulate Stop or disconnect during the first status request and during a command that pauses polling. A late completion must not restart monitoring. An intentional restart should create only one polling loop.
+- [x] **Monitoring restart races.** Tested Stop and disconnect during delayed first status. The interval skips queued commands. No command completion restarts it.
 
 ### Lower priority
 
@@ -55,7 +61,8 @@ Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production
 
 - [x] Separate the rolling 120-sample chart from [IndexedDB recording storage](src/ble/recordings.ts). Snapshot the loaded profile when available, record gaps and expose [JSON export per recording](src/components/RecordingView.tsx). Keep [diagnostics](docs/offline-testing.md#local-diagnostics) separate.
 - [x] Offline spot check with 180 synthetic samples, an in-memory writer and JSON serialization. First and last readings survived, zero remained distinct from missing and invalid values, and a later profile edit left the snapshot unchanged.
-- [ ] Repeat through IndexedDB and the actual download after reload. Check interrupted writes, missing snapshots, reconnects, and capture through cooldown. Flag incomplete recordings.
+- [x] Chromium mobile layout with a mock client. Reloaded after 180 committed IndexedDB samples and downloaded full JSON, CSV and recipe JSON. First and last values and saved recipe survived. A forced early reload produced a partial recording with an interruption warning. Pending writes now request a browser navigation prompt.
+- [ ] Verify on the physical phone and through a complete cooldown. Forced termination can still lose pending writes.
 - [x] [Full roast JSON](src/utils/roastExport.ts) uses saved loaded-profile snapshots, linked Live segments, timestamps, units, first crack, development, DTR, weights, loss, rating and notes. Exclude current drafts, device tokens and share IDs. Mark missing or interrupted data. Linked recordings may extend beyond batch boundaries.
 - [x] Store loss with new or edited batches. Recalculate from green and roasted weights for existing records. Leave unknown loss empty.
 - [x] [Offline tests](tests/roastExport.test.mjs) cover 800 simulated samples across two segments, missing recordings, unchanged snapshots, CSV and redaction.
@@ -64,14 +71,14 @@ Local review on 2027-01-01 passed 21 tests, TypeScript checks and the production
 
 ## Home capacity
 
-Phase 3 · Home 1.0 (50 g) and Home 2.0 (100 g) · Planned
+Phase 3 · Home 1.0 (50 g) and Home 2.0 (100 g) · Manual selection available
 
 - [ ] **At the roaster** — Confirm capacity from the label or original documentation if possible. Connect while idle, select **Info**, then open **Roaster response (debug)**. Record `type_`, `variant` and `profile_schema` alongside the known capacity. Mark uncertain models unconfirmed. Keep machine IDs private. No profile write or roast is needed.
 - [ ] Compare both models using [FreeKawa issue #12](https://github.com/tylergunderson/freekawa-web/issues/12). Check whether type and variant reliably distinguish capacities across units before enabling automatic selection.
-- [ ] **Offline implementation** — Offer Unknown, Home 1.0 (50 g) and Home 2.0 (100 g). Remember an editable choice locally per machine ID. Show capacity on connection. Leave unknown weights blank and never reuse another device’s selection.
-- [ ] Use capacity for green weight defaults and input limits. Keep actual weights editable. Save model and capacity per batch in History and JSON/CSV exports. Preserve older weights without inferring the model. Leave recipe curves unchanged.
+- [x] **Offline implementation** — Offer Unknown, Home 1.0 (50 g) and Home 2.0 (100 g). Remember an editable choice locally per browser Bluetooth device ID. Show capacity on connection. Leave unknown weights blank and never reuse another device’s selection.
+- [x] Use capacity for green weight defaults and input limits. Keep actual weights editable. Save model and capacity per batch in History and JSON/CSV exports. Preserve older weights without inferring the model. Leave recipe curves unchanged.
 - [ ] **On connection** — Read machine information when idle. Apply only verified mappings, respect manual overrides and keep manual selection available if the read fails or is ambiguous.
-- [ ] Test both capacities, unknown devices, reconnects, switching machines and legacy exports. Verify that 100 g in and 86 g out yields 14% loss.
+- [x] Offline checks for both capacities, unknown devices, reconnects, switching machines and legacy exports. 100 g in and 86 g out yields 14% loss.
 
 ## Phase 3 profile transfer replies
 

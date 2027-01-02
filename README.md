@@ -11,6 +11,10 @@ ROASTWORKS is an independent fork of [FreeKawa](https://github.com/tylergunderso
 - Transfer profiles and monitor live readings over Web Bluetooth.
 - Review roast history and export recipes, measurements and batch details.
 
+## Early beta
+
+Open **Beta · Quick guide** in Roast. After connection, choose the model from the label. Unknown leaves the starting weight blank. Model choices are local to each browser Bluetooth device. Changing the model affects future batch weights and limits only. Export important batches before clearing browser storage.
+
 ## Browser Support
 
 Direct Bluetooth control requires:
@@ -24,7 +28,9 @@ iPhone and iPad Safari are not currently supported direct-Bluetooth targets.
 
 ## Safety
 
-This app can write profiles directly to a connected roaster. Mid-roast profile updates can take effect immediately at the current roast time. Treat it as experimental control software and validate changes carefully on real hardware.
+Experimental hardware support. Only send while physically idle, with Live stopped. Stay with the roaster through cooling. A write during roasting could immediately change the active profile.
+
+Send asks for confirmation, then reads status. It requires a numeric state, zero clock, heater and fan, and zero measured fan RPM if present. These conservative checks may block a genuinely idle machine. They cannot establish idle on every firmware. If blocked, record the idle readings for review. Never bypass the check. A matching readback reports stored settings only.
 
 ## Local Development
 

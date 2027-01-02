@@ -62,6 +62,12 @@ export class Recorder {
     private session?:string;
     private missed=false;
     private failed=false;
+    private pending=0;
+    get saving(){return this.pending>0}
+    private persist(run:Recording,row?:Reading){
+        this.pending++;
+        void this.save(run,row).catch(this.error).finally(()=>{this.pending--});
+    }
     private warn:()=>void;
     private save:typeof write;
     constructor(warn:()=>void,save=write){this.warn=warn;this.save=save}
@@ -69,7 +75,7 @@ export class Recorder {
     private error=()=>{this.failed=true;this.warn()};
     miss(){this.missed=true}
     close(reason:string){
-        if(this.active&&!this.failed) void this.save({...this.active,end:reason}).catch(this.error);
+        if(this.active&&!this.failed) this.persist({...this.active,end:reason});
         this.active=undefined;
         this.missed=false;
     }
@@ -89,9 +95,9 @@ export class Recorder {
             const raw={time,fan,state,heater,setpoint,boardTemp,tempBelow,tempBelowFiltered,
                 fanRpmMeasured,fanRpmSetpoint,fanPower,relayState,pidSensor,rorBelow};
             this.active={...prev,count:prev.count+1,last:at,gaps:prev.gaps+Number(gap)};
-            void this.save(this.active,{id:prev.id,index:prev.count,at,gap,raw,
+            this.persist(this.active,{id:prev.id,index:prev.count,at,gap,raw,
                 ticks:s.validClock?Math.round(s.roastTimeSeconds*10):null,
-                actual:s.beanTempC,setpoint:s.setpointC}).catch(this.error);
+                actual:s.beanTempC,setpoint:s.setpointC});
         }catch{this.error()}
     }
 }

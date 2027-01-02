@@ -41,3 +41,17 @@ test("storage failure warns without blocking Live or continuing a broken series"
     assert.equal(errors,1);
     assert.equal(writes,1);
 });
+
+test("pending storage includes the last sample and close until both settle",async()=>{
+    const done=[];
+    const recorder=new Recorder(assert.fail,()=>new Promise(resolve=>done.push(resolve)));
+    recorder.append("R1",readSample({time:10}),{},()=>null);
+    recorder.close("Disconnected");
+    assert.equal(recorder.saving,true);
+    done[0]();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(recorder.saving,true);
+    done[1]();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(recorder.saving,false);
+});
